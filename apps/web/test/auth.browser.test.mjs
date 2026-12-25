@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, readdir, access, rm } from "node:fs/promises";
+import { mkdtemp, readdir, access, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,7 +78,7 @@ async function connect(url) {
 }
 
 test(
-  "web OTP flow: failures, cooldown, verify, onboarding, restore, logout and responsive layout",
+  "landing navigation and responsive previews preserve the complete OTP flow at /login",
   { timeout: 90_000 },
   async (t) => {
     const executable = await browserPath();
@@ -168,6 +168,7 @@ test(
       let completed = false;
       let failSend = true;
       let failSession = true;
+      let apiRequests = 0;
       let sendCount = 0;
       let lastEmail = "";
       const errors = [];
@@ -184,6 +185,7 @@ test(
         errors.push(value.exceptionDetails.text),
       );
       cdp.on("Fetch.requestPaused", async ({ requestId, request }) => {
+        apiRequests++;
         const url = new URL(request.url);
         let status = 200;
         let body = {};
@@ -253,7 +255,191 @@ test(
       await cdp.send("Runtime.enable");
       await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/*" }] });
       await cdp.send("Page.enable");
+      await cdp.send("Emulation.setDeviceMetricsOverride", {
+        width: 1440,
+        height: 1000,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
       await cdp.send("Page.navigate", { url: "http://127.0.0.1:5178" });
+      await waitFor(
+        async () =>
+          (await text()).includes(
+            "Your Personal AI Fitness Coach. Built Around You.",
+          ),
+        "public Stitch landing page",
+      );
+      assert.equal(
+        apiRequests,
+        0,
+        "landing page must not request a session or send credentials",
+      );
+      assert.equal(
+        await evaluate('Boolean(document.querySelector(".auth-card"))'),
+        false,
+      );
+      assert.equal(
+        await evaluate('document.querySelectorAll(".landing-page h1").length'),
+        1,
+      );
+      assert(
+        await evaluate(
+          '["features","how-it-works","ai-coach","nutrition","faq","cta"].every(id => document.getElementById(id))',
+        ),
+        "all landing sections render",
+      );
+      assert((await text()).includes("Illustrative product previews"));
+      const style = (selector, property) =>
+        evaluate(
+          `getComputedStyle(document.querySelector(${JSON.stringify(selector)}))[${JSON.stringify(property)}]`,
+        );
+      assert.equal(
+        await style(".lp-feature-card", "borderRadius"),
+        "12px",
+        "Tailwind generates card radii",
+      );
+      assert.equal(
+        await style(".lp-nav-cta", "minHeight"),
+        "42px",
+        "compact header CTA overrides the shared button size",
+      );
+      assert.equal(
+        await style(".lp-phone-showcase", "paddingTop"),
+        "14px",
+        "showcase phone overrides shared phone padding",
+      );
+      assert.equal(
+        await style(".lp-phone-showcase", "backgroundColor"),
+        "rgb(26, 28, 31)",
+      );
+      assert.equal(
+        await style(".lp-button-primary", "backgroundColor"),
+        "rgb(255, 107, 0)",
+      );
+      assert.equal(
+        await style(".landing-page h1", "fontFamily"),
+        "Manrope, sans-serif",
+      );
+      await evaluate("document.fonts.ready");
+      assert(
+        await evaluate(
+          '[...document.querySelectorAll(".landing-page a")].every(a => a.getAttribute("href") && a.getAttribute("href") !== "#")',
+        ),
+        "no placeholder links",
+      );
+      await evaluate(
+        'document.getElementById("landing-faq-question-1").click()',
+      );
+      assert.equal(
+        await evaluate(
+          'document.getElementById("landing-faq-question-1").getAttribute("aria-expanded")',
+        ),
+        "true",
+      );
+      assert.equal(
+        await evaluate(
+          'document.getElementById("landing-faq-answer-1").hidden',
+        ),
+        false,
+      );
+      await evaluate(
+        'document.querySelector("[data-preview-action=breakfast]").click()',
+      );
+      assert(
+        await evaluate(
+          'document.getElementById("planner-preview-detail").textContent.includes("Breakfast")',
+        ),
+      );
+      await waitFor(
+        () =>
+          evaluate(
+            '[...document.querySelectorAll(".landing-page img")].filter(img => img.loading !== "lazy").every(img => img.complete && img.naturalWidth > 0)',
+          ),
+        "landing hero assets",
+      );
+      // Exercise lazy images before capturing the complete design.
+      for (const id of ["ai-coach", "nutrition"]) {
+        await evaluate(
+          `document.getElementById('${id}').scrollIntoView({ behavior: 'instant' })`,
+        );
+      }
+      await waitFor(
+        () =>
+          evaluate(
+            '[...document.querySelectorAll(".landing-page img")].every(img => img.complete && img.naturalWidth > 0)',
+          ),
+        "all self-hosted landing images",
+      );
+      await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
+      if (process.env.AIVO_LANDING_SCREENSHOTS) {
+        const image = await cdp.send("Page.captureScreenshot", {
+          format: "png",
+          captureBeyondViewport: true,
+        });
+        await writeFile(
+          path.join(
+            process.env.AIVO_LANDING_SCREENSHOTS,
+            "landing-desktop.png",
+          ),
+          Buffer.from(image.data, "base64"),
+        );
+      }
+      for (const width of [1024, 900, 768, 320, 390]) {
+        await cdp.send("Emulation.setDeviceMetricsOverride", {
+          width,
+          height: 844,
+          deviceScaleFactor: 1,
+          mobile: true,
+        });
+        assert(
+          await evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth",
+          ),
+          `landing fits ${width}px viewport`,
+        );
+      }
+      await evaluate('document.getElementById("landing-menu-toggle").click()');
+      await evaluate(
+        'document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))',
+      );
+      assert.equal(
+        await evaluate("document.activeElement.id"),
+        "landing-menu-toggle",
+        "Escape returns focus to the menu trigger",
+      );
+      assert.equal(
+        await evaluate('document.getElementById("landing-mobile-nav").hidden'),
+        true,
+      );
+      await evaluate('document.getElementById("landing-menu-toggle").click()');
+      assert.equal(
+        await evaluate(
+          'document.getElementById("landing-menu-toggle").getAttribute("aria-expanded")',
+        ),
+        "true",
+      );
+      await evaluate(
+        `document.querySelector('#landing-mobile-nav a[href="#nutrition"]').click()`,
+      );
+      assert.equal(
+        await evaluate(
+          'document.getElementById("landing-menu-toggle").getAttribute("aria-expanded")',
+        ),
+        "false",
+      );
+      if (process.env.AIVO_LANDING_SCREENSHOTS) {
+        await evaluate('window.scrollTo({ top: 0, behavior: "instant" })');
+        const image = await cdp.send("Page.captureScreenshot", {
+          format: "png",
+        });
+        await writeFile(
+          path.join(process.env.AIVO_LANDING_SCREENSHOTS, "landing-mobile.png"),
+          Buffer.from(image.data, "base64"),
+        );
+      }
+      await evaluate(
+        `document.querySelector('.landing-hero a[href="/login"]').click()`,
+      );
       await waitFor(
         async () => (await text()).includes("Welcome back"),
         "signed-out screen",
@@ -269,6 +455,34 @@ test(
         ),
         "Stitch provider rows do not promise unconfigured sign-in",
       );
+      assert.equal(await style(".auth-card", "borderRadius"), "12px");
+      assert.equal(
+        await style('.auth-card button[type="submit"]', "fontSize"),
+        "14px",
+      );
+      assert.equal(
+        await style('.auth-card button[type="submit"]', "fontWeight"),
+        "600",
+      );
+      assert.equal(
+        await style(".auth-social", "backgroundColor"),
+        "rgb(12, 14, 17)",
+      );
+      assert.equal(
+        await style('.auth-card button[type="submit"]', "backgroundColor"),
+        "rgb(255, 107, 0)",
+      );
+      if (process.env.AIVO_LANDING_SCREENSHOTS) {
+        await evaluate("document.fonts.ready");
+        const image = await cdp.send("Page.captureScreenshot", {
+          format: "png",
+          captureBeyondViewport: true,
+        });
+        await writeFile(
+          path.join(process.env.AIVO_LANDING_SCREENSHOTS, "login-mobile.png"),
+          Buffer.from(image.data, "base64"),
+        );
+      }
       failSession = false;
       await fill("#auth-email", "Person@Example.com");
       await click("Send OTP");
@@ -339,6 +553,31 @@ test(
           "document.documentElement.scrollWidth <= window.innerWidth",
         ),
         "mobile viewport has no horizontal overflow",
+      );
+      await evaluate('document.querySelector(".auth-text-action").click()');
+      assert((await text()).includes("Check spam for your code"));
+      await cdp.send("Page.navigate", { url: "http://127.0.0.1:5178/app" });
+      await waitFor(
+        async () => (await text()).includes("Welcome back"),
+        "/app requires sign-in",
+      );
+      const beforeNotFound = apiRequests;
+      await cdp.send("Page.navigate", {
+        url: "http://127.0.0.1:5178/not-a-page",
+      });
+      await waitFor(
+        async () => (await text()).includes("Page not found"),
+        "unknown route",
+      );
+      assert.equal(
+        apiRequests,
+        beforeNotFound,
+        "unknown routes do not request a session",
+      );
+      await evaluate('document.querySelector("main a").click()');
+      await waitFor(
+        async () => (await text()).includes("Your Personal AI Fitness Coach."),
+        "not-found home link",
       );
       assert.deepEqual(errors, [], "no uncaught browser exceptions");
     } finally {

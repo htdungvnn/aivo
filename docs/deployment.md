@@ -21,15 +21,15 @@ Configure the GitHub **production** environment. Add required reviewers if deplo
 
 ### Variables
 
-| Variable | Meaning |
-| --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID` | Actual Cloudflare account ID |
-| `AIVO_D1_DATABASE_ID` | Actual existing D1 database ID; local placeholder is rejected |
-| `AIVO_API_WORKER_NAME` | Existing/desired API Worker name |
-| `AIVO_WEB_WORKER_NAME` | Separate web Worker name |
-| `BETTER_AUTH_URL` | Public **web** HTTPS origin; web forwards `/api` to the API service binding |
-| `AUTH_TRUSTED_ORIGINS` | Explicit comma-separated HTTPS web origins and `mobile://`; include `BETTER_AUTH_URL` |
-| `AUTH_EMAIL_FROM` | Bare sender email on the onboarded Cloudflare Email Sending domain |
+| Variable                | Meaning                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | Actual Cloudflare account ID                                                          |
+| `AIVO_D1_DATABASE_ID`   | Actual existing D1 database ID; local placeholder is rejected                         |
+| `AIVO_API_WORKER_NAME`  | Existing/desired API Worker name                                                      |
+| `AIVO_WEB_WORKER_NAME`  | Separate web Worker name                                                              |
+| `BETTER_AUTH_URL`       | Public **web** HTTPS origin; web forwards `/api` to the API service binding           |
+| `AUTH_TRUSTED_ORIGINS`  | Explicit comma-separated HTTPS web origins and `mobile://`; include `BETTER_AUTH_URL` |
+| `AUTH_EMAIL_FROM`       | Bare sender email on the onboarded Cloudflare Email Sending domain                    |
 
 Set `EXPO_PUBLIC_API_URL` as a **repository variable** for mobile build jobs if native builds should point at a real API. It should normally be the public web origin because the web Worker forwards `/api`. This value is public, not a secret. If absent, the app still opens the login UI but sending is disabled with an explicit configuration message.
 
@@ -73,7 +73,7 @@ The browser test accepts `AIVO_TEST_CHROME` to use a local Chromium binary. CI r
 - Web login `ef720942dbe6439d85e778c3d0ea6033`.
 - Mobile login `bdfab53e860c4ba38be9f48e79955203`.
 
-Both apps open the login UI when signed out, including when no auth backend is configured/reachable. A valid restored session still resumes the signed-in app; opening the app does not forcibly log the user out. The OTP step and resend protection are functional. Inter and Manrope are bundled locally. Native UI remains React Native (no WebView).
+Web `/` is the public landing page from Stitch screen `a479f9f0933e41a3bb27965c818af2a4`; it does not load authentication or request a session. Web `/login` and `/app` open the login UI when signed out, including when no auth backend is configured/reachable. Mobile still opens the login UI when signed out. A valid restored session resumes the signed-in app; opening either app does not forcibly log the user out. The OTP step and resend protection are functional. Inter and Manrope are bundled locally. Web styles are compiled with Tailwind through Vite; native UI and styling remain React Native (no WebView).
 
 Social provider buttons match the design but are explicitly disabled until providers are configured. Policy labels are not fake links or a claim of legal consent: the UI says those policies must be published before public release. Support on web opens an actual inline OTP help panel.
 

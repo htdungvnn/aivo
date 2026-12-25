@@ -16,10 +16,6 @@ import {
 } from "@aivo/auth-core";
 import { apiURL, authClient, authConfigured } from "./client";
 import aivoLogo from "../assets/aivo-logo.svg";
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/manrope/600.css";
-import "./auth.css";
 
 export function AuthGate({ children }: { children: ReactNode }) {
   if (!authConfigured)
@@ -164,7 +160,7 @@ function SessionGate({ children }: { children: ReactNode }) {
     );
   return (
     <>
-      <header className="auth-account">
+      <header className="auth-account [&_button]:cursor-pointer [&_button]:bg-brand [&_button]:[color:#0d0f12] [&_button]:[border:1px_solid_transparent] [&_button]:rounded-lg [&_button]:p-[12px_18px] [&_button]:text-sm [&_button]:font-semibold [&_button]:min-h-12 [&_button:disabled]:opacity-[0.55] [&_button:disabled]:cursor-not-allowed [&_button:focus-visible]:[outline:3px_solid_#ff6b00] [&_button:focus-visible]:[outline-offset:3px] [&_[role='alert']]:[color:light-dark(#aa2700,_#ffb099)] flex items-center justify-between flex-wrap gap-3 p-[16px_24px] text-sm border-b border-white/10">
         <span>Signed in as {identity.user.email}</span>
         <button disabled={busy} onClick={() => void signOut()}>
           Sign out
@@ -180,8 +176,8 @@ function AuthCard({ children }: { children: ReactNode }) {
   const [showSupport, setShowSupport] = useState(false);
   const [year] = useState(() => new Date().getFullYear());
   return (
-    <div className="auth-shell">
-      <header className="auth-brand">
+    <div className="auth-shell min-h-[100svh] flex flex-col bg-surface text-foreground box-border scheme-dark font-sans text-base leading-[1.5]">
+      <header className="auth-brand w-[min(100%,_1280px)] p-[24px_48px] box-border m-[0_auto] text-left flex justify-between items-center [&_img]:block [&_img]:max-w-full [&_img]:h-auto max-[600px]:p-6">
         <img
           src={aivoLogo}
           alt="AIVO Health Intelligence"
@@ -189,7 +185,7 @@ function AuthCard({ children }: { children: ReactNode }) {
           height="40"
         />
         <button
-          className="auth-text-action"
+          className="auth-text-action border-0 bg-transparent [color:#e2bfb0] text-sm cursor-pointer p-2"
           onClick={() => setShowSupport((value) => !value)}
           aria-expanded={showSupport}
         >
@@ -197,15 +193,20 @@ function AuthCard({ children }: { children: ReactNode }) {
         </button>
       </header>
       {showSupport && (
-        <aside className="auth-support" role="status">
+        <aside
+          className="auth-support max-w-150 self-center p-[16px_24px] text-left [color:#e2bfb0]"
+          role="status"
+        >
           Use the email address you registered with. Check spam for your code
           and wait one minute before resending. Codes expire after five minutes.
         </aside>
       )}
-      <main className="auth-main">
-        <section className="auth-card">{children}</section>
+      <main className="auth-main flex-1 grid place-items-center p-[48px_24px] max-[600px]:p-6">
+        <section className="auth-card w-[min(100%,_440px)] box-border p-10 flex flex-col gap-5 text-left bg-surface-card [border:1px_solid_#333538] rounded-xl [&_h1]:font-display [&_h1]:text-foreground [&_h1]:text-[28px] [&_h1]:leading-[36px] [&_h1]:tracking-[-0.01em] [&_h1]:font-semibold [&_h1]:m-0 [&_p]:[color:#e2bfb0] [&_form]:flex [&_form]:flex-col [&_form]:gap-3 [&_label]:text-sm [&_label]:font-semibold [&_label]:text-foreground [&_input]:text-foreground [&_input]:bg-surface-low [&_input]:[border:1px_solid_#333538] [&_input]:rounded-lg [&_input]:p-[14px_16px] [&_input]:min-w-0 [&_button]:cursor-pointer [&_button]:bg-brand [&_button]:[color:#0d0f12] [&_button]:[border:1px_solid_transparent] [&_button]:rounded-lg [&_button]:p-[12px_18px] [&_button]:text-sm [&_button]:font-semibold [&_button]:min-h-12 [&_.auth-secondary]:bg-surface-low [&_.auth-secondary]:text-foreground [&_.auth-secondary]:[border-color:#333538] [&_button:disabled]:opacity-[0.55] [&_button:disabled]:cursor-not-allowed [&_input:focus-visible]:[outline:3px_solid_#ff6b00] [&_input:focus-visible]:[outline-offset:3px] [&_button:focus-visible]:[outline:3px_solid_#ff6b00] [&_button:focus-visible]:[outline-offset:3px] [&_[role='alert']]:[color:#ffb4ab] [&_.auth-social]:flex [&_.auth-social]:items-center [&_.auth-social]:justify-center [&_.auth-social]:gap-3 [&_.auth-social]:text-foreground [&_.auth-social]:bg-surface-low [&_.auth-social]:[border:1px_solid_#333538] [&_.auth-social]:opacity-[0.75] max-[600px]:p-[28px_24px]">
+          {children}
+        </section>
       </main>
-      <footer className="auth-footer">
+      <footer className="auth-footer text-sm w-[min(100%,_1280px)] box-border m-[0_auto] flex flex-wrap justify-between gap-4 p-[24px_48px] [color:#e2bfb0]">
         <span>© {year} AIVO Health Intelligence. All rights reserved.</span>
         <span>Privacy Policy · Terms of Service · Help Center</span>
       </footer>
@@ -216,9 +217,9 @@ function AuthCard({ children }: { children: ReactNode }) {
 function SocialOptions() {
   return (
     <div className="auth-social-section">
-      <div className="auth-social-buttons">
+      <div className="auth-social-buttons flex flex-col gap-3">
         <button
-          className="auth-social"
+          className="auth-social [&_svg]:w-5 [&_svg]:h-5 [&_svg]:shrink-0"
           type="button"
           disabled
           aria-describedby="social-availability"
@@ -244,7 +245,7 @@ function SocialOptions() {
           Continue with Google
         </button>
         <button
-          className="auth-social"
+          className="auth-social [&_svg]:w-5 [&_svg]:h-5 [&_svg]:shrink-0"
           type="button"
           disabled
           aria-describedby="social-availability"
@@ -258,10 +259,13 @@ function SocialOptions() {
           Continue with Facebook
         </button>
       </div>
-      <p id="social-availability" className="auth-social-note">
+      <p
+        id="social-availability"
+        className="auth-social-note text-xs text-center mt-3"
+      >
         Social sign-in is not enabled yet. Continue with email below.
       </p>
-      <div className="auth-divider">
+      <div className="auth-divider flex items-center gap-4 m-[24px_0_0] [color:#a98a7d] text-xs [&::before]:[content:''] [&::before]:flex-1 [&::before]:[border-top:1px_solid_#333538] [&::after]:[content:''] [&::after]:flex-1 [&::after]:[border-top:1px_solid_#333538]">
         <span>OR</span>
       </div>
     </div>
@@ -452,12 +456,12 @@ function OTPForm({ disabledReason }: { disabledReason?: string }) {
           </button>
         </>
       )}
-      <p className="auth-note" role="status">
+      <p className="auth-note text-sm text-center" role="status">
         {step === "email"
           ? "No password needed. New accounts are created after email verification."
           : "Never share your sign-in code with anyone."}
       </p>
-      <p className="auth-legal">
+      <p className="auth-legal text-xs text-center mt-3">
         Terms of Service and Privacy Policy will be available before public
         release.
       </p>
