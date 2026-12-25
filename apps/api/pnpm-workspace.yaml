@@ -8,5 +8,6 @@ overrides:
 
 # Approve build scripts needed by the generated Worker's dependencies.
 allowBuilds:
+  "@scarf/scarf": false
   esbuild: true
   workerd: true

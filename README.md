@@ -242,6 +242,12 @@ Web and Mobile use passwordless email OTP through Better Auth, with D1 persisten
 
 Real OTP delivery requires an onboarded sending domain and configured Worker bindings. No production deployment, remote migration or device installation has been performed. Full profile/goal onboarding and account deletion policies remain separate work.
 
+## API documentation
+
+Swagger UI is available at `/api/docs`, with the OpenAPI 3.1 schema at `/api/openapi.json`. Locally, open `http://localhost:8787/api/docs` after starting the API on port 8787. The same paths work through the deployed web Worker's `/api` service binding.
+
+UI assets are self-hosted and documentation loads without auth/email configuration. Protected requests still require a valid session; using “Try it out” to request an OTP sends a real email when configured. See [Swagger usage](docs/api.md).
+
 ## CI/CD
 
 GitHub Actions checks web/API/shared code and compiles native iOS simulator and Android debug builds. Passing `main` runs deploy web + API to Cloudflare through a production environment; mobile apps are **build-only**, never published. Required credentials, first-party hosting, and workflow details are in [deployment setup](docs/deployment.md).

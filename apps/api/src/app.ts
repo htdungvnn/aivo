@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createAuth, trustedOrigins, AuthConfigurationError } from "./auth/config";
 import type { AuthEnv } from "./auth/config";
+import { createDocsRoutes } from "./docs/routes";
 
 export function createApp() {
 	const app = new Hono<{ Bindings: AuthEnv }>();
@@ -18,6 +19,12 @@ export function createApp() {
 	app.get("/", (c) =>
 		c.json({ success: true, service: "aivo-api", message: `Hello ${c.env.WORLD}` }),
 	);
+	// API-prefixed health remains reachable through the first-party web proxy.
+	app.get("/api/health", (c) =>
+		c.json({ success: true, service: "aivo-api", message: `Hello ${c.env.WORLD}` }),
+	);
+	// Docs are public/read-only until a user explicitly executes an operation.
+	app.route("/api", createDocsRoutes());
 	app.use("/api/*", async (c, next) => {
 		c.header("Cache-Control", "no-store");
 		const origins = trustedOrigins(c.env);
