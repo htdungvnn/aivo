@@ -1,0 +1,6 @@
+# Copy to .dev.vars (gitignored). Never use the placeholder secret in a real environment.
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:8787
+AUTH_TRUSTED_ORIGINS=http://localhost:5173,http://localhost:8081,mobile://
+# Set to a sender on your onboarded Cloudflare Email Sending domain.
+AUTH_EMAIL_FROM=

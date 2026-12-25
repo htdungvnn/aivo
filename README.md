@@ -1,159 +1,266 @@
-# Turborepo starter
+# AIVO
 
-This Turborepo starter is maintained by the Turborepo core team.
+AIVO is a modern, TypeScript-based monorepo for building web, mobile, and API applications.
 
-## Using this example
+The project uses Turborepo and pnpm to manage multiple applications and shared packages within a single repository.
 
-Run the following command:
+## Tech Stack
 
-```sh
-npx create-turbo@latest
+| Layer           | Technology                         |
+| --------------- | ---------------------------------- |
+| Monorepo        | Turborepo                          |
+| Package Manager | pnpm                               |
+| Language        | TypeScript                         |
+| Web             | React, Vite                        |
+| Mobile          | React Native, Expo, Expo Router    |
+| API             | Cloudflare Workers, Cloudflare CLI |
+| Development     | Node.js                            |
+
+## Project Structure
+
+```text
+aivo/
+├── apps/
+│   ├── api/                 # Cloudflare Workers API
+│   ├── web/                 # React + Vite application
+│   └── mobile/              # React Native + Expo
+│
+├── packages/                # Shared libraries
+│
+├── package.json
+├── pnpm-workspace.yaml
+├── pnpm-lock.yaml
+└── turbo.json
 ```
 
-## What's inside?
+### Applications
 
-This Turborepo includes the following packages/apps:
+#### API (`apps/api`)
 
-### Apps and Packages
+Cloudflare Workers backend powered by TypeScript.
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+Responsibilities:
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+- Provide HTTP API endpoints.
+- Handle server-side application logic.
+- Manage integrations with external services.
+- Expose APIs consumed by Web and Mobile.
 
-### Utilities
+#### Web (`apps/web`)
 
-This Turborepo has some additional tools already setup for you:
+React application powered by Vite.
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+Responsibilities:
 
-### Build
+- Provide the browser-based user interface.
+- Communicate with the backend API.
+- Manage client-side application state.
+- Support responsive layouts.
 
-To build all apps and packages, run the following command:
+#### Mobile (`apps/mobile`)
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+React Native application built with Expo and Expo Router.
 
-```sh
-cd my-turborepo
-turbo build
+Responsibilities:
+
+- Provide native iOS and Android interfaces.
+- Communicate with the backend API.
+- Support platform-specific mobile functionality.
+
+### Shared Packages (`packages/`)
+
+Reusable packages may contain:
+
+- TypeScript types and interfaces.
+- Validation schemas.
+- Shared utilities.
+- API contracts.
+- Common business logic.
+
+Shared packages should remain platform-independent unless explicitly designed for a specific runtime.
+
+## Requirements
+
+- Node.js compatible with the installed dependencies.
+- pnpm.
+- macOS and Xcode for local iOS builds.
+- Android Studio for local Android builds.
+- Cloudflare account for API deployment.
+
+## Getting Started
+
+### 1. Clone Repository
+
+```bash
+git clone <repository-url>
+cd aivo
 ```
 
-Without global `turbo`, use your package manager:
+### 2. Install Dependencies
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+```bash
+pnpm install
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+### 3. Start Development
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Run all applications with development scripts:
 
-```sh
-turbo build --filter=docs
+```bash
+pnpm dev
 ```
 
-Without global `turbo`:
+Or start applications individually.
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+#### API
+
+```bash
+pnpm --filter api dev
 ```
 
-### Develop
+#### Web
 
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
+```bash
+pnpm --filter web dev
 ```
 
-Without global `turbo`, use your package manager:
+#### Mobile
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+```bash
+pnpm --filter mobile dev
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+The Mobile `dev` script can be configured to select a connected iOS device and build the application.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## Mobile Development
 
-```sh
-turbo dev --filter=web
+### iOS Physical Device
+
+Connect your iPhone to your Mac using a USB cable.
+
+Requirements:
+
+1. Xcode installed.
+2. Device trusted by macOS.
+3. Developer Mode enabled on the iPhone.
+4. Valid iOS development signing configuration.
+
+Run:
+
+```bash
+pnpm --filter mobile ios:device
 ```
 
-Without global `turbo`:
+This requires the following script in `apps/mobile/package.json`:
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
+```json
+{
+  "scripts": {
+    "ios:device": "expo run:ios --device"
+  }
+}
 ```
 
-### Remote Caching
+The command builds and installs the application on the selected device.
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+### iOS Simulator
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
+```bash
+pnpm --filter mobile ios:simulator
 ```
 
-Without global `turbo`, use your package manager:
+### Android
 
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
+```bash
+pnpm --filter mobile android
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
+### Expo Development Server
 
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
+```bash
+pnpm --filter mobile start
 ```
 
-Without global `turbo`:
+## Build
 
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
+Build all applications that support a build task:
+
+```bash
+pnpm build
 ```
 
-## Useful Links
+Build specific applications:
 
-Learn more about the power of Turborepo:
+```bash
+pnpm --filter api build
+pnpm --filter web build
+```
 
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Native mobile builds are managed separately through Expo and platform tooling.
+
+## Deployment
+
+### Cloudflare API
+
+The API uses Cloudflare Workers.
+
+```bash
+cd apps/api
+pnpm deploy
+```
+
+Cloudflare authentication and environment configuration must be completed before deployment.
+
+### Web
+
+The Web application uses React and Vite.
+
+It can be deployed to a compatible static hosting service or Cloudflare after the appropriate deployment configuration is added.
+
+### Mobile
+
+The Mobile application uses Expo.
+
+iOS and Android distribution require platform-specific builds, signing, and release configuration.
+
+## Development Guidelines
+
+1. Keep application code inside `apps/`.
+2. Place reusable libraries inside `packages/`.
+3. Use TypeScript across applications.
+4. Manage dependencies with pnpm.
+5. Preserve the existing project architecture.
+6. Avoid duplicating shared business logic.
+7. Keep platform-specific code isolated.
+8. Validate changes before committing.
+9. Do not introduce unnecessary infrastructure.
+10. Keep API contracts consistent between Web and Mobile.
+
+## Authentication
+
+Web and Mobile use passwordless email OTP through Better Auth, with D1 persistence and Cloudflare Email Service integration. See [authentication setup and verified scope](docs/auth.md#12-implemented-passwordless-scope-2026-12-25) for local migrations, environment variables and test commands.
+
+Real OTP delivery requires an onboarded sending domain and configured Worker bindings. No production deployment, remote migration or device installation has been performed. Full profile/goal onboarding and account deletion policies remain separate work.
+
+## CI/CD
+
+GitHub Actions checks web/API/shared code and compiles native iOS simulator and Android debug builds. Passing `main` runs deploy web + API to Cloudflare through a production environment; mobile apps are **build-only**, never published. Required credentials, first-party hosting, and workflow details are in [deployment setup](docs/deployment.md).
+
+## Project Status
+
+AIVO is under active development.
+
+Current project foundation:
+
+- Turborepo monorepo.
+- pnpm workspace.
+- Cloudflare Workers API.
+- React Web application.
+- React Native Mobile application.
+- TypeScript-based development.
+
+Application features and additional infrastructure will be documented as they are implemented.
+
+## License
+
+Not specified.
