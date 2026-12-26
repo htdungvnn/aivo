@@ -2,20 +2,31 @@ import { Hono } from "hono";
 import { createAuth, trustedOrigins, AuthConfigurationError } from "./auth/config";
 import type { AuthEnv } from "./auth/config";
 import { createDocsRoutes } from "./docs/routes";
+import { createPreferencesRoutes } from "./domains/preferences";
+import { createHealthProfileRoutes } from "./domains/health-profile";
+import { createHealthOnboardingRoutes } from "./domains/health-onboarding";
+import { ApplicationHttpError, applicationErrorResponse } from "./http/errors";
 
 export function createApp() {
 	const app = new Hono<{ Bindings: AuthEnv }>();
-	app.onError((error, c) =>
-		c.json(
+	app.onError((error, c) => {
+		if (error instanceof ApplicationHttpError) {
+			const response = applicationErrorResponse(error);
+			return c.json(response.body, response.status);
+		}
+		const unavailable = error instanceof AuthConfigurationError;
+		return c.json(
 			{
 				error: {
-					code: error instanceof AuthConfigurationError ? "AUTH_UNAVAILABLE" : "INTERNAL_ERROR",
-					message: "Authentication is temporarily unavailable.",
+					code: unavailable ? "AUTH_UNAVAILABLE" : "INTERNAL_ERROR",
+					message: unavailable
+						? "Authentication is temporarily unavailable."
+						: "An unexpected error occurred.",
 				},
 			},
-			503,
-		),
-	);
+			unavailable ? 503 : 500,
+		);
+	});
 	app.get("/", (c) =>
 		c.json({ success: true, service: "aivo-api", message: `Hello ${c.env.WORLD}` }),
 	);
@@ -51,8 +62,8 @@ export function createApp() {
 			c.header("Access-Control-Allow-Credentials", "true");
 		}
 		if (c.req.method === "OPTIONS") {
-			c.header("Access-Control-Allow-Headers", "Content-Type, expo-origin");
-			c.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+			c.header("Access-Control-Allow-Headers", "Content-Type, expo-origin, Idempotency-Key");
+			c.header("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS");
 			return c.body(null, 204);
 		}
 		await next();
@@ -151,5 +162,8 @@ export function createApp() {
 		}
 		return auth.handler(c.req.raw);
 	});
+	app.route("/api", createPreferencesRoutes());
+	app.route("/api", createHealthProfileRoutes());
+	app.route("/api", createHealthOnboardingRoutes());
 	return app;
 }
