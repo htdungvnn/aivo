@@ -97,62 +97,73 @@ export const openApiDocument = {
 			},
 		},
 		"/api/health/profile": {
-				get: {
-					tags: ["Health"],
-					operationId: "getHealthProfile",
-					summary: "Read the authenticated user's Health Profile",
-					security: [{ cookieAuth: [] }],
-					responses: {
-						"200": jsonResponse("Profile read section; no_data before the first save.", "HealthProfileSection"),
-						"401": jsonResponse("Verified session required.", "Error"),
-						...failureResponses,
-					},
-				},
-				patch: {
-					tags: ["Health"],
-					operationId: "updateHealthProfile",
-					summary: "Save the authenticated user's Health Profile",
-					description: "Saves explicit profile values with optimistic concurrency. No medical bounds, defaults, client user ID, weight, BMI or goal target are accepted.",
-					security: [{ cookieAuth: [] }],
-					requestBody: requestBody("HealthProfileUpdate"),
-					responses: {
-						"200": jsonResponse("Persisted Health Profile read section.", "HealthProfileSection"),
-						"400": jsonResponse("Invalid profile update.", "Error"),
-						"401": jsonResponse("Verified session required.", "Error"),
-						"409": jsonResponse("VERSION_CONFLICT: refetch and review, no silent overwrite.", "Error"),
-						...failureResponses,
-					},
+			get: {
+				tags: ["Health"],
+				operationId: "getHealthProfile",
+				summary: "Read the authenticated user's Health Profile",
+				security: [{ cookieAuth: [] }],
+				responses: {
+					"200": jsonResponse(
+						"Profile read section; no_data before the first save.",
+						"HealthProfileSection",
+					),
+					"401": jsonResponse("Verified session required.", "Error"),
+					...failureResponses,
 				},
 			},
-						"/api/health/onboarding": {
-				get: {
-					tags: ["Health"],
-					operationId: "getHealthOnboarding",
-					summary: "Read health onboarding completion state",
-					security: [{ cookieAuth: [] }],
-					responses: {
-						"200": jsonResponse("Health onboarding state.", "HealthOnboardingStatus"),
-						"401": jsonResponse("Verified session required.", "Error"),
-						...failureResponses,
-					},
+			patch: {
+				tags: ["Health"],
+				operationId: "updateHealthProfile",
+				summary: "Save the authenticated user's Health Profile",
+				description:
+					"Saves explicit profile values with optimistic concurrency. No medical bounds, defaults, client user ID, weight, BMI or goal target are accepted.",
+				security: [{ cookieAuth: [] }],
+				requestBody: requestBody("HealthProfileUpdate"),
+				responses: {
+					"200": jsonResponse("Persisted Health Profile read section.", "HealthProfileSection"),
+					"400": jsonResponse("Invalid profile update.", "Error"),
+					"401": jsonResponse("Verified session required.", "Error"),
+					"409": jsonResponse(
+						"VERSION_CONFLICT: refetch and review, no silent overwrite.",
+						"Error",
+					),
+					...failureResponses,
 				},
 			},
-			"/api/health/onboarding/complete": {
-				post: {
-					tags: ["Health"],
-					operationId: "completeHealthOnboarding",
-					summary: "Complete health onboarding when approved eligibility passes",
-					description: "Uses the authenticated user's saved Health Profile and reporting timezone. It does not modify auth onboarding or lock/delete the account.",
-					security: [{ cookieAuth: [] }],
-					responses: {
-						"200": jsonResponse("Health onboarding completed.", "HealthOnboardingStatus"),
-						"401": jsonResponse("Verified session required.", "Error"),
-						"422": jsonResponse("Profile, DOB, age or reporting timezone requires correction.", "Error"),
-						...failureResponses,
-					},
+		},
+		"/api/health/onboarding": {
+			get: {
+				tags: ["Health"],
+				operationId: "getHealthOnboarding",
+				summary: "Read health onboarding completion state",
+				security: [{ cookieAuth: [] }],
+				responses: {
+					"200": jsonResponse("Health onboarding state.", "HealthOnboardingStatus"),
+					"401": jsonResponse("Verified session required.", "Error"),
+					...failureResponses,
 				},
 			},
-			"/api/health": {
+		},
+		"/api/health/onboarding/complete": {
+			post: {
+				tags: ["Health"],
+				operationId: "completeHealthOnboarding",
+				summary: "Complete health onboarding when approved eligibility passes",
+				description:
+					"Uses the authenticated user's saved Health Profile and reporting timezone. It does not modify auth onboarding or lock/delete the account.",
+				security: [{ cookieAuth: [] }],
+				responses: {
+					"200": jsonResponse("Health onboarding completed.", "HealthOnboardingStatus"),
+					"401": jsonResponse("Verified session required.", "Error"),
+					"422": jsonResponse(
+						"Profile, DOB, age or reporting timezone requires correction.",
+						"Error",
+					),
+					...failureResponses,
+				},
+			},
+		},
+		"/api/health": {
 			get: {
 				tags: ["Health"],
 				operationId: "getHealth",
@@ -283,55 +294,114 @@ export const openApiDocument = {
 				},
 			},
 			HealthProfileUpdate: {
-					type: "object",
-					additionalProperties: false,
-					required: ["expectedVersion"],
-					properties: {
-						heightCm: { type: ["number", "null"] },
-						dateOfBirth: { type: ["string", "null"], format: "date" },
-						fitnessLevel: { type: ["string", "null"], enum: ["beginner", "intermediate", "advanced", null] },
-						plannedTrainingDaysPerWeek: { type: ["number", "null"] },
-						equipment: { type: ["array", "null"], items: { type: "string", minLength: 1 } },
-						trainingLimitations: { type: ["array", "null"], items: { $ref: "#/components/schemas/HealthProfileAnnotation" } },
-						dietaryPreferences: { type: ["array", "null"], items: { type: "string", minLength: 1 } },
-						allergies: { type: ["array", "null"], items: { $ref: "#/components/schemas/HealthProfileAnnotation" } },
-						expectedVersion: { type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
+				type: "object",
+				additionalProperties: false,
+				required: ["expectedVersion"],
+				properties: {
+					heightCm: { type: ["number", "null"] },
+					dateOfBirth: { type: ["string", "null"], format: "date" },
+					fitnessLevel: {
+						type: ["string", "null"],
+						enum: ["beginner", "intermediate", "advanced", null],
 					},
+					plannedTrainingDaysPerWeek: { type: ["number", "null"] },
+					equipment: { type: ["array", "null"], items: { type: "string", minLength: 1 } },
+					trainingLimitations: {
+						type: ["array", "null"],
+						items: { $ref: "#/components/schemas/HealthProfileAnnotation" },
+					},
+					dietaryPreferences: { type: ["array", "null"], items: { type: "string", minLength: 1 } },
+					allergies: {
+						type: ["array", "null"],
+						items: { $ref: "#/components/schemas/HealthProfileAnnotation" },
+					},
+					expectedVersion: { type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
 				},
-				HealthProfileAnnotation: {
-					type: "object",
-					additionalProperties: false,
-					required: ["id"],
-					properties: { id: { type: "string", minLength: 1 }, note: { type: "string" } },
-				},
-				HealthProfileSection: {
-					oneOf: [
-						{ type: "object", additionalProperties: false, required: ["status", "data", "completeness", "updatedAt", "sourceRevision"], properties: { status: { type: "string", const: "no_data" }, data: { type: "null" }, completeness: { type: "string", const: "unknown" }, updatedAt: { type: "null" }, sourceRevision: { type: "null" } } },
-						{ type: "object", additionalProperties: false, required: ["status", "data", "completeness", "updatedAt", "sourceRevision"], properties: { status: { type: "string", const: "available" }, data: { type: "object", additionalProperties: false, required: ["version", "updatedAt"], properties: { heightCm: { type: ["number", "null"] }, dateOfBirth: { type: ["string", "null"], format: "date" }, fitnessLevel: { type: ["string", "null"], enum: ["beginner", "intermediate", "advanced", null] }, plannedTrainingDaysPerWeek: { type: ["number", "null"] }, equipment: { type: ["array", "null"], items: { type: "string", minLength: 1 } }, trainingLimitations: { type: ["array", "null"], items: { $ref: "#/components/schemas/HealthProfileAnnotation" } }, dietaryPreferences: { type: ["array", "null"], items: { type: "string", minLength: 1 } }, allergies: { type: ["array", "null"], items: { $ref: "#/components/schemas/HealthProfileAnnotation" } }, version: { type: "integer", minimum: 1 }, updatedAt: { type: "string", format: "date-time" } } }, completeness: { type: "string", const: "partial" }, updatedAt: { type: "string", format: "date-time" }, sourceRevision: { type: "string", pattern: "^[1-9][0-9]*$" } } },
-					],
-				},
-				HealthOnboardingStatus: {
-					type: "object",
-					additionalProperties: false,
-					oneOf: [
-						{
-							required: ["status", "reason"],
-							properties: {
-								status: { type: "string", const: "incomplete" },
-								reason: { type: ["string", "null"] },
-							},
+			},
+			HealthProfileAnnotation: {
+				type: "object",
+				additionalProperties: false,
+				required: ["id"],
+				properties: { id: { type: "string", minLength: 1 }, note: { type: "string" } },
+			},
+			HealthProfileSection: {
+				oneOf: [
+					{
+						type: "object",
+						additionalProperties: false,
+						required: ["status", "data", "completeness", "updatedAt", "sourceRevision"],
+						properties: {
+							status: { type: "string", const: "no_data" },
+							data: { type: "null" },
+							completeness: { type: "string", const: "unknown" },
+							updatedAt: { type: "null" },
+							sourceRevision: { type: "null" },
 						},
-						{
-							required: ["status", "completed", "reportingTimezone"],
-							properties: {
-								status: { type: "string", const: "complete" },
-								completed: { type: "boolean", const: true },
-								reportingTimezone: { type: "string", minLength: 1 },
+					},
+					{
+						type: "object",
+						additionalProperties: false,
+						required: ["status", "data", "completeness", "updatedAt", "sourceRevision"],
+						properties: {
+							status: { type: "string", const: "available" },
+							data: {
+								type: "object",
+								additionalProperties: false,
+								required: ["version", "updatedAt"],
+								properties: {
+									heightCm: { type: ["number", "null"] },
+									dateOfBirth: { type: ["string", "null"], format: "date" },
+									fitnessLevel: {
+										type: ["string", "null"],
+										enum: ["beginner", "intermediate", "advanced", null],
+									},
+									plannedTrainingDaysPerWeek: { type: ["number", "null"] },
+									equipment: { type: ["array", "null"], items: { type: "string", minLength: 1 } },
+									trainingLimitations: {
+										type: ["array", "null"],
+										items: { $ref: "#/components/schemas/HealthProfileAnnotation" },
+									},
+									dietaryPreferences: {
+										type: ["array", "null"],
+										items: { type: "string", minLength: 1 },
+									},
+									allergies: {
+										type: ["array", "null"],
+										items: { $ref: "#/components/schemas/HealthProfileAnnotation" },
+									},
+									version: { type: "integer", minimum: 1 },
+									updatedAt: { type: "string", format: "date-time" },
+								},
 							},
+							completeness: { type: "string", const: "partial" },
+							updatedAt: { type: "string", format: "date-time" },
+							sourceRevision: { type: "string", pattern: "^[1-9][0-9]*$" },
 						},
-					],
-				},
-				PreferencesSection: {
+					},
+				],
+			},
+			HealthOnboardingStatus: {
+				type: "object",
+				additionalProperties: false,
+				oneOf: [
+					{
+						required: ["status", "reason"],
+						properties: {
+							status: { type: "string", const: "incomplete" },
+							reason: { type: ["string", "null"] },
+						},
+					},
+					{
+						required: ["status", "completed", "reportingTimezone"],
+						properties: {
+							status: { type: "string", const: "complete" },
+							completed: { type: "boolean", const: true },
+							reportingTimezone: { type: "string", minLength: 1 },
+						},
+					},
+				],
+			},
+			PreferencesSection: {
 				oneOf: [
 					{
 						type: "object",
