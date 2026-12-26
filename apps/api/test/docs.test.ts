@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { expect, it } from "vite-plus/test";
 import { createApp } from "../src/app";
+import type { openApiDocument } from "../src/docs/openapi";
 
 const app = createApp();
 
@@ -43,12 +44,7 @@ it("serves public Swagger UI and local assets without requiring auth/email confi
 it("publishes only the enabled operations with safe schemas and relative server routing", async () => {
 	const response = await app.request("https://example.com/api/openapi.json", {}, env);
 	expect(response.status).toBe(200);
-	const document = await response.json<{
-		openapi: string;
-		servers: Array<{ url: string }>;
-		paths: Record<string, Record<string, { security?: Array<object> }>>;
-		components: { securitySchemes: Record<string, { type: string; in: string }> };
-	}>();
+	const document = await response.json<typeof openApiDocument>();
 	expect(document.openapi).toBe("3.1.0");
 	expect(document.servers).toEqual([{ url: "/" }]);
 	expect(Object.keys(document.paths).sort()).toEqual(
@@ -60,8 +56,14 @@ it("publishes only the enabled operations with safe schemas and relative server 
 			"/api/auth/sign-in/email-otp",
 			"/api/auth/sign-out",
 			"/api/onboarding/complete",
+			"/api/preferences",
+			"/api/health/profile",
+			"/api/health/onboarding",
+			"/api/health/onboarding/complete",
 		].sort(),
 	);
+	expect(document.paths["/api/preferences"].get.security).toEqual([{ cookieAuth: [] }]);
+	expect(document.paths["/api/preferences"].patch.security).toEqual([{ cookieAuth: [] }]);
 	expect(document.paths["/api/auth/me"].get.security).toEqual([{ cookieAuth: [] }]);
 	expect(document.paths["/api/onboarding/complete"].post.security).toEqual([{ cookieAuth: [] }]);
 	expect(document.components.securitySchemes.cookieAuth).toMatchObject({
@@ -70,6 +72,115 @@ it("publishes only the enabled operations with safe schemas and relative server 
 	});
 	expect(JSON.stringify(document)).not.toMatch(
 		/BETTER_AUTH_SECRET|test-only-secret|provider-specific/,
+	);
+});
+
+it("resolves every published local reference, including nested response schemas", async () => {
+	const response = await app.request("https://example.com/api/openapi.json", {}, env);
+	expect(response.status).toBe(200);
+	const document = await response.json<typeof openApiDocument>();
+	const references: Array<string> = [];
+	function visit(value: unknown) {
+		if (!value || typeof value !== "object") {
+			return;
+		}
+		if ("$ref" in value) {
+			expect(typeof value.$ref).toBe("string");
+			if (typeof value.$ref === "string") {
+				references.push(value.$ref);
+			}
+		}
+		for (const child of Object.values(value)) {
+			visit(child);
+		}
+	}
+	visit(document);
+	expect(references.length).toBeGreaterThan(0);
+	for (const reference of references) {
+		expect(reference.startsWith("#/"), reference).toBe(true);
+		let target: unknown = document;
+		for (const token of reference.slice(2).split("/")) {
+			const key = token.replaceAll("~1", "/").replaceAll("~0", "~");
+			target =
+				target && typeof target === "object"
+					? Object.entries(target).find(([name]) => name === key)?.[1]
+					: undefined;
+		}
+		expect(target, `Unresolved reference: ${reference}`).toBeDefined();
+	}
+});
+
+it("documents strict explicit preference updates and version concurrency", async () => {
+	const response = await app.request("https://example.com/api/openapi.json", {}, env);
+	const document = await response.json<typeof openApiDocument>();
+	const update = document.components.schemas.PreferencesUpdate;
+	expect(update).toMatchObject({
+		type: "object",
+		additionalProperties: false,
+		required: ["expectedVersion"],
+		properties: {
+			expectedVersion: { type: "integer", minimum: 0 },
+			theme: { type: "string", enum: ["dark", "light", "system"] },
+			unitSystem: { type: "string", enum: ["metric", "imperial"] },
+			locale: { type: "string", minLength: 1 },
+			timezone: { type: "string", minLength: 1 },
+		},
+		anyOf: [
+			{ required: ["theme"] },
+			{ required: ["unitSystem"] },
+			{ required: ["locale"] },
+			{ required: ["timezone"] },
+		],
+	});
+	expect(Object.keys(update.properties).sort()).toEqual(
+		["expectedVersion", "theme", "unitSystem", "locale", "timezone"].sort(),
+	);
+	expect(JSON.stringify(update)).not.toContain('"default":');
+});
+
+it("documents no_data separately from saved partial preferences without inventing defaults", async () => {
+	const response = await app.request("https://example.com/api/openapi.json", {}, env);
+	const document = await response.json<typeof openApiDocument>();
+	expect(document.components.schemas.PreferencesSection).toMatchObject({
+		oneOf: [
+			{
+				type: "object",
+				required: ["status", "data", "completeness", "updatedAt", "sourceRevision"],
+				properties: {
+					status: { const: "no_data" },
+					data: { type: "null" },
+					completeness: { const: "unknown" },
+					updatedAt: { type: "null" },
+					sourceRevision: { type: "null" },
+				},
+			},
+			{
+				type: "object",
+				required: ["status", "data", "completeness", "updatedAt", "sourceRevision"],
+				properties: {
+					status: { const: "available" },
+					completeness: { const: "partial" },
+					updatedAt: { type: "string", format: "date-time" },
+					sourceRevision: { type: "string", pattern: "^[1-9][0-9]*$" },
+					data: {
+						type: "object",
+						additionalProperties: false,
+						required: ["version", "updatedAt"],
+						properties: {
+							theme: { type: "string", enum: ["dark", "light", "system"] },
+							unitSystem: { type: "string", enum: ["metric", "imperial"] },
+							locale: { type: "string", minLength: 1 },
+							timezone: { type: "string", minLength: 1 },
+							version: { type: "integer", minimum: 1 },
+							updatedAt: { type: "string", format: "date-time" },
+						},
+					},
+				},
+			},
+		],
+	});
+	expect(JSON.stringify(document.components.schemas.PreferencesSection)).not.toContain(
+		'"default":',
 	);
 });
 
