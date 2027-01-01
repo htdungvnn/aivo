@@ -36,3 +36,11 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+.superpowers/
+.cloudflare
+.expo
+.wrangler
+ios
+.cursor
+.playwright-mcps
+docs

@@ -1,0 +1,9 @@
+{
+  "extends": "@aivo/typescript-config/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "jsx": "react-jsx"
+  },
+  "include": ["src"]
+}

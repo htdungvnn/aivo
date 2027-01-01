@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "aivo",
+    "slug": "aivo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/brand/aivo-icon.png",
+    "scheme": "aivo",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/brand/aivo-icon.png",
+      "bundleIdentifier": "com.htdung.vnn.aivo"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0D0F12",
+        "foregroundImage": "./assets/brand/aivo-icon.png",
+        "backgroundImage": "./assets/brand/aivo-icon.png",
+        "monochromeImage": "./assets/brand/aivo-icon.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/brand/aivo-icon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#208AEF",
+          "image": "./assets/brand/aivo-icon.png",
+          "imageWidth": 76
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

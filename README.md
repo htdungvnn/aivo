@@ -1,159 +1,123 @@
-# Turborepo starter
+# AIVO
 
-This Turborepo starter is maintained by the Turborepo core team.
+AIVO is a fitness and nutrition coaching product centered on AI-assisted meal analysis and workout coaching. It is organized as a pnpm/Turborepo monorepo with shared TypeScript contracts and business rules across web, mobile, and API applications.
 
-## Using this example
+> **Project status:** This README describes the intended architecture and product direction. Features listed below are not necessarily implemented. Verify the current repository before treating any capability as available.
 
-Run the following command:
+## Product scope
 
-```sh
-npx create-turbo@latest
+- **Nutrition:** Manual meal logging, photo-based AI meal analysis, user review/edit of AI estimates before saving, food search, nutrition targets, and nutrition-plan generation.
+- **Workouts:** Manual workout tracking and a separate mobile camera-based AI coaching experience. Camera coaching may use pose analysis, but must not be presented as working until the actual runtime and APIs are implemented and verified.
+- **Cross-platform:** Consistent API contracts, validation, and business rules for web and mobile.
+
+Voice-based meal logging is out of scope.
+
+## Tech stack
+
+| Workspace | Technology | Purpose |
+| --- | --- | --- |
+| `apps/api` | Hono, Cloudflare Workers | Backend HTTP API |
+| `apps/web` | React, Vite, TypeScript | Web application |
+| `apps/mobile` | Expo, React Native, TypeScript | iOS and Android application |
+| `packages/*` | TypeScript | Shared contracts, utilities, and configuration as applicable |
+| Root | pnpm, Turborepo | Workspaces and task orchestration |
+
+## Repository layout
+
+```text
+aivo/
+├── apps/
+│   ├── api/
+│   ├── web/
+│   └── mobile/
+├── packages/
+├── package.json
+├── pnpm-workspace.yaml
+├── turbo.json
+├── README.md
+└── AGENT.md
 ```
 
-## What's inside?
+This is the **target layout**. Actual directories and package names may differ.
 
-This Turborepo includes the following packages/apps:
+## Prerequisites
 
-### Apps and Packages
+- Node.js compatible with the versions required by the checked-in packages
+- pnpm, preferably via Corepack and the root `packageManager` field
+- Xcode and an iOS Simulator for iOS development on macOS
+- Android Studio and an emulator for Android development, if needed
+- A Cloudflare account for API/web deployment
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+## Getting started
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```bash
+cd ~/Documents/aivo
+pnpm install
 ```
 
-Without global `turbo`, use your package manager:
+Check scripts in the root and app-level `package.json` files before running them. Common Turborepo commands, **if configured**, include:
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+```bash
+pnpm dev
+pnpm build
+pnpm lint
+pnpm exec turbo run build --filter=<workspace-name>
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+### API
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
+```bash
+cd apps/api
+pnpm dev
 ```
 
-Without global `turbo`:
+### Web
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+```bash
+cd apps/web
+pnpm dev
 ```
 
-### Develop
+### Mobile
 
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
+```bash
+cd apps/mobile
+pnpm start
 ```
 
-Without global `turbo`, use your package manager:
+In Expo's interactive terminal, press `i` to open iOS Simulator or `Shift+i` to select an available simulator when supported by the installed Expo CLI. To list available simulators:
 
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+```bash
+xcrun simctl list devices available
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+These commands assume the generated projects retain their standard scripts; inspect `package.json` if a command fails.
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## Configuration
 
-```sh
-turbo dev --filter=web
-```
+- Keep secrets and credentials out of Git.
+- Use each app's documented local environment configuration (for example, Cloudflare Worker local secrets where applicable).
+- Keep browser/mobile-safe configuration separate from server-only credentials.
+- Prefer shared API request/response types and validation rather than duplicating contracts.
+- Document required environment variable **names**, not their values, as integrations are added.
 
-Without global `turbo`:
+## Development principles
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+1. Inspect existing code and relevant specifications before changing architecture or introducing dependencies.
+2. Keep features scoped and preserve unrelated work.
+3. Use shared packages for genuinely shared contracts and business rules.
+4. Do not mock a successful backend operation or imply that an unimplemented feature works.
+5. Verify affected code with the scripts and tests actually present in the repository.
+6. Use feature branches, CI checks, and pull requests to merge into `main` under repository protections.
 
-### Remote Caching
+## Deployment
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+- **API:** Cloudflare Workers, using the deployment command configured in `apps/api/package.json`.
+- **Web:** Cloudflare-compatible deployment as configured in `apps/web`; verify whether it uses Workers assets or another target.
+- **Mobile:** Expo tooling and the configured iOS/Android build/distribution workflow.
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+Do not assume deployment has been configured or completed merely because a starter template exists.
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
+## Contributing
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+See [AGENT.md](./AGENT.md) for AI-agent-specific instructions. Human contributors should follow the same repository-first, scope-preserving, verification, and pull-request practices.
