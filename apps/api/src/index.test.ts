@@ -121,6 +121,16 @@ describe('protected auth routes', () => {
     expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:5188');
   });
 
+  it('allows production and mobile callback origins', async () => {
+    for (const origin of ['https://aivo.website', 'https://api.aivo.website', 'aivo://']) {
+      const res = await protectedApp.request('/api/v1/auth/providers', {
+        headers: { origin },
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('access-control-allow-origin')).toBe(origin);
+    }
+  });
+
   it('validates public user schema shape', () => {
     const user: PublicUser = {
       id: 'usr_123',

@@ -5,7 +5,9 @@ import { authErrorResponse, type AuthErrorCode } from '@aivo/contracts';
 
 export const API_BASE_URL =
   (import.meta.env.VITE_AIVO_API_URL as string | undefined)?.replace(/\/$/, '') ??
-  'http://localhost:8787';
+  (typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    ? 'http://localhost:8787'
+    : 'https://api.aivo.website');
 
 export const authClient = createAuthClient({
   baseURL: API_BASE_URL,

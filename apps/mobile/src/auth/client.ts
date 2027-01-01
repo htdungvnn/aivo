@@ -13,7 +13,7 @@ import {
 
 export const API_BASE_URL =
   (Constants.expoConfig?.extra?.aivoApiUrl as string | undefined)?.replace(/\/$/, '') ??
-  'http://localhost:8787';
+  'https://api.aivo.website';
 
 const SESSION_TOKEN_KEY = 'aivo.session.token';
 

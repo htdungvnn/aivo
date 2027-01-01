@@ -12,7 +12,7 @@ import {
   type AuthProvidersResponse,
 } from '@aivo/contracts';
 
-import { availableAuthProviders, createAuth, type AuthEnv, type AuthRuntime } from './auth/auth.ts';
+import { availableAuthProviders, createAuth, defaultTrustedOrigins, type AuthEnv, type AuthRuntime } from './auth/auth.ts';
 
 export type AppBindings = {
   Bindings: AuthEnv;
@@ -23,21 +23,11 @@ type AppEnv = {
   Variables: Record<string, never>;
 };
 
-function getTrustedOrigins(env: AuthEnv, requestUrl: string): string[] {
-  const urls = [env.BETTER_AUTH_URL ?? 'http://localhost:8787', env.WEB_APP_URL ?? 'http://localhost:5188', requestUrl];
-  return Array.from(
-    new Set(
-      urls
-        .map((value) => {
-          try {
-            return new URL(value).origin;
-          } catch {
-            return '';
-          }
-        })
-        .filter(Boolean),
-    ),
-  );
+function getTrustedOrigins(env: AuthEnv, requestUrl?: string): string[] {
+  return defaultTrustedOrigins({
+    BETTER_AUTH_URL: env.BETTER_AUTH_URL ?? requestUrl,
+    WEB_APP_URL: env.WEB_APP_URL,
+  });
 }
 
 function extractBearerToken(header: string | undefined): string | undefined {

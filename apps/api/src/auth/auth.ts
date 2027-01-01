@@ -51,6 +51,37 @@ export function availableAuthProviders(env: AuthEnv): Array<'google' | 'facebook
   return providers;
 }
 
+export const LOCAL_API_ORIGIN = 'http://localhost:8787';
+export const LOCAL_WEB_ORIGIN = 'http://localhost:5188';
+export const PROD_API_ORIGIN = 'https://api.aivo.website';
+export const PROD_WEB_ORIGIN = 'https://aivo.website';
+export const MOBILE_CALLBACK_ORIGIN = 'aivo://';
+
+function originFrom(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+export function defaultTrustedOrigins(env: Pick<AuthEnv, 'BETTER_AUTH_URL' | 'WEB_APP_URL'> = {}): string[] {
+  return Array.from(
+    new Set(
+      [
+        originFrom(env.BETTER_AUTH_URL),
+        originFrom(env.WEB_APP_URL),
+        PROD_API_ORIGIN,
+        PROD_WEB_ORIGIN,
+        LOCAL_API_ORIGIN,
+        LOCAL_WEB_ORIGIN,
+        MOBILE_CALLBACK_ORIGIN,
+      ].filter((origin): origin is string => Boolean(origin)),
+    ),
+  );
+}
+
 export function createAuthOptions(runtime: AuthRuntime): BetterAuthOptions {
   const { env } = runtime;
   const secret = env.BETTER_AUTH_SECRET;
@@ -58,9 +89,8 @@ export function createAuthOptions(runtime: AuthRuntime): BetterAuthOptions {
     throw new Error('BETTER_AUTH_SECRET is required');
   }
 
-  const baseURL = env.BETTER_AUTH_URL ?? runtime.requestUrl ?? 'http://localhost:8787';
-  const webAppURL = env.WEB_APP_URL ?? 'http://localhost:5188';
-  const trustedOrigins = Array.from(new Set([baseURL, webAppURL]));
+  const baseURL = env.BETTER_AUTH_URL ?? runtime.requestUrl ?? PROD_API_ORIGIN;
+  const trustedOrigins = defaultTrustedOrigins(env);
 
   const socialProviders: BetterAuthOptions['socialProviders'] = {};
   if (isConfigured(env.GOOGLE_CLIENT_ID) && isConfigured(env.GOOGLE_CLIENT_SECRET)) {
