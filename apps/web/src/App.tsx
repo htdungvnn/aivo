@@ -1,3 +1,5 @@
+import { LoginScreen } from './auth/LoginScreen.tsx'
+import type { AuthState } from './auth/use-auth-session.ts'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { localeLabels, useLocale } from '@aivo/i18n/react'
@@ -75,7 +77,7 @@ function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   )
 }
 
-function App() {
+function App({ auth }: { auth: AuthState & { signOut: () => Promise<void>; refresh: () => Promise<void> } }) {
   const { locale, t } = useLocale()
   const [menuOpen, setMenuOpen] = useState(false)
   const [openFaq, setOpenFaq] = useState<number>(0)
@@ -83,6 +85,18 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = locale
   }, [locale])
+
+  if (auth.status === 'loading') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#111317] text-[#9ca3af]">
+        {t.auth.checkingSession}
+      </div>
+    )
+  }
+
+  if (auth.status === 'signed-out' || auth.status === 'error') {
+    return <LoginScreen onSuccess={() => auth.refresh()} />
+  }
 
   const navLinks = [
     { href: '#features', label: t.nav.features },
@@ -110,7 +124,7 @@ function App() {
           </nav>
           <div className="flex items-center gap-3">
             <LanguageSwitcher compact />
-            <a className="hidden md:inline-flex items-center justify-center px-4 py-2 rounded-full text-[14px] font-semibold text-[#9ca3af] hover:text-white transition-colors" href="#cta">
+            <a className="hidden md:inline-flex items-center justify-center px-4 py-2 rounded-full text-[14px] font-semibold text-[#9ca3af] hover:text-white transition-colors" href="/login">
               {t.nav.signIn}
             </a>
             <a className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#ff6b00] text-white text-[14px] font-semibold primary-glow hover:bg-[#e55f00] active:scale-95 transition-all" href="#cta">
@@ -135,7 +149,7 @@ function App() {
               </a>
             ))}
             <div className="pt-2 flex items-center gap-3">
-              <a className="flex-1 text-center py-2.5 rounded-full bg-[#111317] border border-white/10 text-white text-[14px] font-semibold" href="#cta" onClick={() => setMenuOpen(false)}>
+              <a className="flex-1 text-center py-2.5 rounded-full bg-[#111317] border border-white/10 text-white text-[14px] font-semibold" href="/login" onClick={() => setMenuOpen(false)}>
                 {t.nav.signIn}
               </a>
               <a className="flex-1 text-center py-2.5 rounded-full bg-[#ff6b00] text-white text-[14px] font-semibold" href="#cta" onClick={() => setMenuOpen(false)}>
@@ -684,7 +698,7 @@ function App() {
               <h2 className="font-display text-[28px] lg:text-[40px] lg:leading-[48px] font-bold text-white">{t.cta.title}</h2>
               <p className="text-[18px] leading-[28px] text-white/90 max-w-xl mx-auto">{t.cta.subtitle}</p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-                <a className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-[#111317] text-white text-[14px] font-semibold hover:bg-[#1a1c1f] active:scale-95 transition-all" href="#">
+                <a className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-[#111317] text-white text-[14px] font-semibold hover:bg-[#1a1c1f] active:scale-95 transition-all" href="/login">
                   {t.cta.primary}
                 </a>
                 <a className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-full border border-white/40 text-white text-[14px] font-semibold hover:bg-white/10 active:scale-95 transition-all" href="#how-it-works">

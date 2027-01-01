@@ -1,0 +1,8 @@
+{
+  "extends": "@aivo/typescript-config/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["src"]
+}
