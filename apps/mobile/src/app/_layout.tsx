@@ -1,28 +1,33 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { LanguageToggle } from '@/components/language-toggle';
 import { LocaleProvider } from '@/components/locale-provider';
 import { LoginScreen } from '@/auth/LoginScreen';
 import { restoreSession, signOut, type AuthResult } from '@/auth/client';
 
 SplashScreen.preventAutoHideAsync();
 
-function AuthGate() {
-  const [auth, setAuth] = useState<AuthResult>({ status: 'signed-out' });
-  const [checking, setChecking] = useState(true);
+type SessionState =
+  | { status: 'checking' }
+  | { status: 'signed-in'; session: Extract<AuthResult, { status: 'signed-in' }>['session'] };
+
+function AppContent() {
+  const [auth, setAuth] = useState<SessionState>({ status: 'checking' });
   const colorScheme = useColorScheme();
 
   useEffect(() => {
     let active = true;
     void restoreSession().then((result) => {
       if (!active) return;
-      setAuth(result);
-      setChecking(false);
+      setAuth(
+        result.status === 'signed-in'
+          ? { status: 'signed-in', session: result.session }
+          : { status: 'checking' },
+      );
     });
     return () => {
       active = false;
@@ -31,15 +36,17 @@ function AuthGate() {
 
   const handleSignOut = useCallback(async () => {
     await signOut();
-    setAuth({ status: 'signed-out' });
+    setAuth({ status: 'checking' });
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => void SplashScreen.hideAsync(), 300);
-    return () => clearTimeout(timer);
-  }, [checking, auth.status]);
+    if (auth.status === 'checking') {
+      const timer = setTimeout(() => void SplashScreen.hideAsync(), 300);
+      return () => clearTimeout(timer);
+    }
+  }, [auth.status]);
 
-  if (checking) {
+  if (auth.status === 'checking') {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111317' }}>
         <ActivityIndicator color="#ff6b00" />
@@ -49,38 +56,51 @@ function AuthGate() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      {auth.status === 'signed-in' ? (
-        <>
-          <View style={{ paddingHorizontal: 24, paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ color: '#e2e4e9', fontSize: 13 }} numberOfLines={1}>
+      <View style={styles.topBar}>
+        <LanguageToggle />
+        {auth.status === 'signed-in' ? (
+          <>
+            <Text style={styles.email} numberOfLines={1}>
               {auth.session.user.email}
             </Text>
-            <Text
-              onPress={() => void handleSignOut()}
-              style={{ color: '#ffb693', fontSize: 13, fontWeight: '600' }}
-              accessibilityRole="button"
-            >
-              Sign out
-            </Text>
-          </View>
-          <AppTabs />
-        </>
-      ) : (
-        <LoginScreen
-          onAuthenticated={(result) => {
-            setAuth(result);
-          }}
-        />
-      )}
+            <TouchableOpacity onPress={() => void handleSignOut()} accessibilityRole="button">
+              <Text style={styles.signOut}>Sign out</Text>
+            </TouchableOpacity>
+          </>
+        ) : null}
+      </View>
+      <LoginScreen
+        onAuthenticated={(result) => {
+          setAuth({ status: 'signed-in', session: result.session });
+        }}
+      />
     </ThemeProvider>
   );
 }
 
-export default function TabLayout() {
+const styles = StyleSheet.create({
+  topBar: {
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  email: {
+    color: '#e2e4e9',
+    fontSize: 13,
+  },
+  signOut: {
+    color: '#ffb693',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+});
+
+export default function RootLayout() {
   return (
     <LocaleProvider>
-      <AuthGate />
+      <AppContent />
     </LocaleProvider>
   );
 }

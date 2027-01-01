@@ -1,27 +1,21 @@
-import { Pressable, StyleSheet } from 'react-native';
-
-import { ThemedText } from './themed-text';
-import { ThemedView } from './themed-view';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useLocale } from '@aivo/i18n/react';
-import { Spacing } from '@/constants/theme';
 
 export function LanguageToggle() {
   const { locale, toggleLocale, t } = useLocale();
 
   return (
-    <ThemedView type="backgroundElement" style={styles.container}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {t.languageLabel}
-      </ThemedText>
+    <View style={styles.container}>
+      <Text style={styles.label}>{t.languageLabel}</Text>
       <Pressable
         onPress={toggleLocale}
         accessibilityRole="button"
         accessibilityLabel={t.languageLabel}
         style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-        <ThemedText type="smallBold">{locale === 'vi' ? 'EN' : 'VI'}</ThemedText>
+        <Text style={styles.buttonLabel}>{locale === 'vi' ? 'EN' : 'VI'}</Text>
       </Pressable>
-    </ThemedView>
+    </View>
   );
 }
 
@@ -29,15 +23,27 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.two,
-    borderRadius: Spacing.three,
+    gap: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    backgroundColor: '#1a1c1f',
   },
   button: {
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.two,
-    borderRadius: Spacing.two,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#333538',
+  },
+  buttonLabel: {
+    color: '#e2e4e9',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  label: {
+    color: '#a98a7d',
+    fontSize: 13,
   },
   pressed: {
     opacity: 0.7,
