@@ -42,5 +42,5 @@ yarn-error.log*
 .wrangler
 ios
 .cursor
-.playwright-mcps
+.playwright-mcp
 docs
