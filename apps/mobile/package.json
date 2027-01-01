@@ -32,7 +32,7 @@
   "devDependencies": {
     "@aivo/eslint-config": "workspace:*",
     "@types/react": "~19.3.0",
-    "eslint": "10.9.1",
+    "eslint": "10.17.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
