@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@aivo/contracts": "workspace:*",
     "@aivo/i18n": "workspace:*",
     "@expo/ui": "~58.2.1",
     "expo": "~58.1.5",

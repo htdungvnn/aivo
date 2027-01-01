@@ -20,6 +20,39 @@ export type FaqItem = {
 
 export type Messages = {
   languageLabel: string;
+  auth: {
+    welcomeBack: string;
+    welcomeMobile: string;
+    signInSubtitle: string;
+    mobileSubtitle: string;
+    continueWithGoogle: string;
+    continueWithFacebook: string;
+    or: string;
+    emailAddress: string;
+    emailPlaceholder: string;
+    sendOtp: string;
+    resendOtp: string;
+    enterOtp: string;
+    otpSent: string;
+    verifyCode: string;
+    verifying: string;
+    sending: string;
+    changeEmail: string;
+    invalidEmail: string;
+    invalidOtp: string;
+    legal: string;
+    terms: string;
+    privacy: string;
+    support: string;
+    signedInAs: string;
+    signOut: string;
+    checkingSession: string;
+    sessionExpired: string;
+    providerUnavailable: string;
+    rateLimited: string;
+    networkUnavailable: string;
+    retry: string;
+  };
   nav: {
     features: string;
     howItWorks: string;
@@ -292,6 +325,39 @@ const legacyEn = {
 export const messages: Record<Locale, Messages> = {
   vi: {
     ...legacyVi,
+    auth: {
+      welcomeBack: 'Chào mừng trở lại',
+      welcomeMobile: 'Chào mừng đến với AIVO',
+      signInSubtitle: 'Đăng nhập vào tài khoản AIVO Health Intelligence của bạn.',
+      mobileSubtitle: 'Fitness, dinh dưỡng và chăm sóc sức khỏe cá nhân hóa bằng AI.',
+      continueWithGoogle: 'Tiếp tục với Google',
+      continueWithFacebook: 'Tiếp tục với Facebook',
+      or: 'HOẶC',
+      emailAddress: 'Địa chỉ email',
+      emailPlaceholder: 'name@example.com',
+      sendOtp: 'Gửi mã OTP',
+      resendOtp: 'Gửi lại mã OTP',
+      enterOtp: 'Nhập mã 6 chữ số',
+      otpSent: 'Đã gửi mã một lần đến {email}. Kiểm tra hộp thư để tiếp tục.',
+      verifyCode: 'Xác nhận mã',
+      verifying: 'Đang xác nhận...',
+      sending: 'Đang gửi...',
+      changeEmail: 'Đổi email',
+      invalidEmail: 'Vui lòng nhập địa chỉ email hợp lệ.',
+      invalidOtp: 'Mã OTP không hợp lệ hoặc đã hết hạn.',
+      legal: 'Bằng việc tiếp tục, bạn đồng ý với {terms} và {privacy} của AIVO.',
+      terms: 'Điều khoản dịch vụ',
+      privacy: 'Chính sách quyền riêng tư',
+      support: 'Hỗ trợ',
+      signedInAs: 'Đăng nhập với {email}',
+      signOut: 'Đăng xuất',
+      checkingSession: 'Đang kiểm tra phiên đăng nhập...',
+      sessionExpired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+      providerUnavailable: 'Phương thức đăng nhập này chưa khả dụng.',
+      rateLimited: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
+      networkUnavailable: 'Không thể kết nối mạng. Vui lòng thử lại.',
+      retry: 'Thử lại',
+    },
     nav: {
       features: 'Tính năng',
       howItWorks: 'Cách hoạt động',
@@ -571,6 +637,39 @@ export const messages: Record<Locale, Messages> = {
   },
   en: {
     ...legacyEn,
+    auth: {
+      welcomeBack: 'Welcome back',
+      welcomeMobile: 'Welcome to AIVO',
+      signInSubtitle: 'Sign in to your AIVO Health Intelligence account.',
+      mobileSubtitle: 'Personalized fitness, nutrition, and AI wellness.',
+      continueWithGoogle: 'Continue with Google',
+      continueWithFacebook: 'Continue with Facebook',
+      or: 'OR',
+      emailAddress: 'Email address',
+      emailPlaceholder: 'name@example.com',
+      sendOtp: 'Send OTP',
+      resendOtp: 'Resend OTP',
+      enterOtp: 'Enter the 6-digit code',
+      otpSent: 'One-time passcode sent to {email}. Check your inbox to continue.',
+      verifyCode: 'Verify code',
+      verifying: 'Verifying...',
+      sending: 'Sending...',
+      changeEmail: 'Change email',
+      invalidEmail: 'Please enter a valid email address.',
+      invalidOtp: 'Invalid or expired verification code.',
+      legal: "By continuing, you agree to AIVO's {terms} and {privacy}.",
+      terms: 'Terms of Service',
+      privacy: 'Privacy Policy',
+      support: 'Support',
+      signedInAs: 'Signed in as {email}',
+      signOut: 'Sign out',
+      checkingSession: 'Checking your session...',
+      sessionExpired: 'Your session has expired. Please sign in again.',
+      providerUnavailable: 'This sign-in provider is not available.',
+      rateLimited: 'Too many requests. Please try again later.',
+      networkUnavailable: 'Network unavailable. Please try again.',
+      retry: 'Retry',
+    },
     nav: {
       features: 'Features',
       howItWorks: 'How It Works',
