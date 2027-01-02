@@ -188,7 +188,9 @@ export async function signInWithSocial(provider: 'google' | 'facebook'): Promise
     const { url } = (await startRes.json()) as { url?: string };
     if (!url) return { status: 'error', code: 'PROVIDER_UNAVAILABLE' };
 
-    const result = await WebBrowser.openAuthSessionAsync(url, redirectUrl);
+    const result = await WebBrowser.openAuthSessionAsync(url, redirectUrl, {
+      preferEphemeralSession: true,
+    });
     if (result.type !== 'success' || !result.url.startsWith(MOBILE_CALLBACK_SCHEME)) {
       return { status: 'error', code: 'INVALID_CREDENTIALS' };
     }
