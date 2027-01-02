@@ -1,9 +1,8 @@
-import type { AuthState } from './auth/use-auth-session.ts'
-import { termsPath, policyPath } from '@aivo/i18n/policy'
 import { useEffect, useState } from 'react'
+import { policyPath, termsPath } from '@aivo/i18n/policy'
 import type { ReactNode } from 'react'
 import { localeLabels, useLocale } from '@aivo/i18n/react'
-import './App.css'
+import './index.css'
 
 function Icon({ name, className = '', style }: { name: string; className?: string; style?: React.CSSProperties }) {
   return <span className={`material-symbols-outlined ${className}`} style={style} aria-hidden="true">{name}</span>
@@ -77,7 +76,7 @@ function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   )
 }
 
-function App({ auth, onNavigate }: { auth: AuthState & { signOut: () => Promise<void>; refresh: () => Promise<void> }; onNavigate: (path: string) => void }) {
+function App({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { locale, t } = useLocale()
   const [menuOpen, setMenuOpen] = useState(false)
   const [openFaq, setOpenFaq] = useState<number>(0)
@@ -85,18 +84,6 @@ function App({ auth, onNavigate }: { auth: AuthState & { signOut: () => Promise<
   useEffect(() => {
     document.documentElement.lang = locale
   }, [locale])
-
-  if (auth.status === 'loading') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#111317] text-[#9ca3af]">
-        {t.auth.checkingSession}
-      </div>
-    )
-  }
-
-  if (auth.status === 'signed-out' || auth.status === 'error') {
-    return null
-  }
 
   const navLinks = [
     { href: '#features', label: t.nav.features },
