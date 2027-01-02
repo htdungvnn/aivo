@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/brand/aivo-icon.png",
-      "bundleIdentifier": "com.htdung.vnn.aivo"
+      "bundleIdentifier": "com.htdung.vnn.aivo",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,8 @@
         "backgroundImage": "./assets/brand/aivo-icon.png",
         "monochromeImage": "./assets/brand/aivo-icon.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.htdung.vnn.aivo"
     },
     "web": {
       "output": "server",

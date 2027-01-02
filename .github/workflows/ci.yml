@@ -89,4 +89,4 @@ jobs:
         working-directory: apps/mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: pnpm dlx eas-cli build --platform ${{ matrix.platform }} --profile production --non-interactive --no-wait
+        run: pnpm dlx eas-cli build --platform ${{ matrix.platform }} --profile preview --non-interactive --no-wait
