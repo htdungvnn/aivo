@@ -13,6 +13,7 @@ import {
 } from '@aivo/contracts';
 
 import { availableAuthProviders, createAuth, defaultTrustedOrigins, type AuthEnv, type AuthRuntime } from './auth/auth.ts';
+import { requestLogger } from './logger.ts';
 
 export type AppBindings = {
   Bindings: AuthEnv;
@@ -80,6 +81,8 @@ export function createApp(options?: {
   clientIp?: string;
 }) {
   const app = new Hono<AppEnv>();
+
+  app.use('*', requestLogger(options?.env?.DEV === 'true' || options?.env?.DEV === '1'));
 
   app.use('/api/*', async (c, next) => {
     const env = options?.env ?? c.env;

@@ -152,3 +152,43 @@ describe('protected auth routes', () => {
     expect(codes.map((code) => authErrorResponse(code).error.code)).toEqual(codes);
   });
 });
+
+describe('dev request logging', () => {
+  it('logs request and response with redacted credentials on localhost', async () => {
+    const logs: unknown[][] = [];
+    const info = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+      logs.push(args);
+    });
+    try {
+      const devApp = createApp({ env: baseEnv({ DEV: 'true' }) });
+      const res = await devApp.request('http://localhost:8787/api/v1/auth/providers?debug=1', {
+        headers: { authorization: 'Bearer secret-token', 'x-trace-id': 'trace-1' },
+      });
+      expect(res.status).toBe(200);
+      const reqLog = logs.find((entry) => String(entry[0]).startsWith('[api:req]'));
+      const resLog = logs.find((entry) => String(entry[0]).startsWith('[api:res]'));
+      expect(reqLog).toBeDefined();
+      expect(resLog).toBeDefined();
+      const reqMeta = reqLog?.[1] as { headers: Record<string, string>; query: Record<string, string> };
+      expect(reqMeta.headers.authorization).toBe('[REDACTED]');
+      expect(reqMeta.headers['x-trace-id']).toBe('trace-1');
+      expect(reqMeta.query.debug).toBe('1');
+      const resMeta = resLog?.[1] as { body: string };
+      expect(resMeta.body).toContain('providers');
+    } finally {
+      info.mockRestore();
+    }
+  });
+
+  it('does not log in non-dev mode', async () => {
+    const info = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      const prodApp = createApp({ env: baseEnv({ DEV: 'false' }) });
+      const res = await prodApp.request('http://localhost:8787/');
+      expect(res.status).toBe(200);
+      expect(info).not.toHaveBeenCalled();
+    } finally {
+      info.mockRestore();
+    }
+  });
+});

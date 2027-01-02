@@ -6,6 +6,22 @@ export default defineConfig({
     name: 'api',
     compatibilityDate: '2026-12-17',
     entrypoint,
+    observability: {
+      enabled: true,
+      headSamplingRate: 1,
+      issues: { enabled: true },
+      logs: {
+        enabled: true,
+        headSamplingRate: 1,
+        invocationLogs: true,
+        persist: true,
+      },
+      traces: {
+        enabled: true,
+        headSamplingRate: 1,
+        persist: true,
+      },
+    },
     env: {
       DB: bindings.d1({ name: 'aivo-auth', id: 'fe3a97ad-89ac-4edf-8515-83d641e1a776' }),
       EMAIL: bindings.sendEmail(),
@@ -17,6 +33,7 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: bindings.secret(),
       FACEBOOK_CLIENT_ID: bindings.secret(),
       FACEBOOK_CLIENT_SECRET: bindings.secret(),
+      DEV: bindings.text('true'),
     },
   },
 })
