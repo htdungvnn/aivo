@@ -25,8 +25,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  deploy-plan:
+    name: Resolve deploy targets
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.plan.outputs.api }}
+      api-d1: ${{ steps.plan.outputs.api-d1 }}
+      web: ${{ steps.plan.outputs.web }}
+    steps:
+      - name: Force deploy all
+        id: plan
+        if: inputs.force_deploy_all
+        run: |
+          echo "api=true" >> "$GITHUB_OUTPUT"
+          echo "api-d1=true" >> "$GITHUB_OUTPUT"
+          echo "web=true" >> "$GITHUB_OUTPUT"
+
   detect-changes:
     name: Detect changed projects
+    needs: deploy-plan
+    if: ${{ !inputs.force_deploy_all }}
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.filter.outputs.api }}
@@ -75,8 +93,8 @@ jobs:
 
   migrate-d1:
     name: Apply D1 migrations
-    needs: detect-changes
-    if: (inputs.apply_migrations || inputs.force_deploy_all) && (needs.detect-changes.outputs.api-d1 == 'true' || inputs.force_deploy_all)
+    needs: [deploy-plan, detect-changes]
+    if: ${{ needs.deploy-plan.outputs.api-d1 == 'true' && inputs.apply_migrations }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -104,8 +122,8 @@ jobs:
 
   deploy-api:
     name: Deploy API to Cloudflare Workers
-    needs: detect-changes
-    if: inputs.deploy_api && (needs.detect-changes.outputs.api == 'true' || inputs.force_deploy_all)
+    needs: [deploy-plan, detect-changes]
+    if: ${{ needs.deploy-plan.outputs.api == 'true' && inputs.deploy_api }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -139,8 +157,8 @@ jobs:
 
   deploy-web:
     name: Deploy Web to Cloudflare Workers
-    needs: detect-changes
-    if: inputs.deploy_web && (needs.detect-changes.outputs.web == 'true' || inputs.force_deploy_all)
+    needs: [deploy-plan, detect-changes]
+    if: ${{ needs.deploy-plan.outputs.web == 'true' && inputs.deploy_web }}
     runs-on: ubuntu-latest
     environment: production
     steps:
