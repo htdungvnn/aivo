@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { formatMessage, useLocale } from '@aivo/i18n/react';
 
@@ -29,14 +29,45 @@ function FacebookIcon() {
   );
 }
 
+function EmailIcon() {
+  return (
+    <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="#e2e4e9" strokeWidth="1.8" viewBox="0 0 24 24">
+      <rect x="2.5" y="4.5" width="19" height="15" rx="2" stroke="currentColor" />
+      <path d="M3.5 6l8.5 6.5L20.5 6" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const OAUTH_ERROR_MESSAGES: Record<string, string> = {
+  state_mismatch: 'OAuth state mismatch. Please try signing in again.',
+  state_security_mismatch: 'OAuth state mismatch. Please try signing in again.',
+  state_not_found: 'OAuth state expired. Please try signing in again.',
+  access_denied: 'Sign-in was cancelled. Please try again.',
+};
+
+function oauthErrorMessage(params: URLSearchParams, t: ReturnType<typeof useLocale>['t']): string | null {
+  const code = params.get('code') ?? params.get('error_code');
+  if (!code) return null;
+  return OAUTH_ERROR_MESSAGES[code] ?? t.auth.providerUnavailable;
+}
+
 export function LoginScreen({ onSuccess }: LoginProps) {
   const { t } = useLocale();
   const [step, setStep] = useState<LoginStep>('email');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    oauthErrorMessage(new URLSearchParams(window.location.search), t),
+  );
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('error')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, []);
 
   const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -96,11 +127,13 @@ export function LoginScreen({ onSuccess }: LoginProps) {
     setBusy(true);
     setError(null);
     try {
-      const { error: socialError } = await authClient.signIn.social({
+      const result = await authClient.signIn.social({
         provider,
         callbackURL: `${window.location.origin}/`,
+        errorCallbackURL: `${window.location.origin}/?error=oauth_failed`,
+        newUserCallbackURL: `${window.location.origin}/`,
       });
-      if (socialError) {
+      if (result.error) {
         setError(t.auth.providerUnavailable);
       }
     } catch {
@@ -189,9 +222,10 @@ export function LoginScreen({ onSuccess }: LoginProps) {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full py-3 px-6 bg-[#ff6b00] hover:bg-[#e55f00] text-white font-semibold text-[14px] rounded-lg transition-colors disabled:opacity-60"
+                className="w-full py-3 px-6 bg-[#ff6b00] hover:bg-[#e55f00] text-white font-semibold text-[14px] rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                {busy ? t.auth.sending : t.auth.sendOtp}
+                <EmailIcon />
+                <span>{busy ? t.auth.sending : t.auth.sendOtp}</span>
               </button>
             </form>
           ) : (
