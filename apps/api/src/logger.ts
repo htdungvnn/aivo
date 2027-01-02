@@ -1,17 +1,49 @@
-import type { Context, MiddlewareHandler } from 'hono';
+import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
 
-const SENSITIVE_HEADERS = new Set([
-  'authorization',
-  'cookie',
-  'set-cookie',
-  'x-api-key',
-  'proxy-authorization',
-]);
+const REQUEST_ID_HEADER = 'x-request-id';
+const CF_RAY_HEADER = 'cf-ray';
+const SLOW_REQUEST_MS = 1000;
+const PROD_SAMPLE_RATE = 0.05;
 
-const MAX_LOG_BODY_BYTES = 2048;
+type LogLevel = 'info' | 'warn' | 'error';
+
+type LogFields = {
+  reqId: string;
+  cfRay: string | null;
+  method: string;
+  path: string;
+  status: number;
+  ms: number;
+  errCode?: string;
+  errMsg?: string;
+};
+
+export type LogSink = (line: string) => void;
+
+export type LoggerOptions = {
+  dev?: boolean;
+  sampleRate?: number;
+  slowThresholdMs?: number;
+  now?: () => number;
+  random?: () => number;
+  sinks?: {
+    info?: LogSink;
+    warn?: LogSink;
+    error?: LogSink;
+  };
+};
 
 type LoggableEnv = {
   DEV?: string;
+};
+
+type RequestMeta = {
+  reqId: string;
+  cfRay: string | null;
+  method: string;
+  path: string;
+  start: number;
+  errorLogged: boolean;
 };
 
 function isDevMode(c: Context<{ Bindings: LoggableEnv }>): boolean {
@@ -24,58 +56,125 @@ function isDevMode(c: Context<{ Bindings: LoggableEnv }>): boolean {
   }
 }
 
-function safeHeaderValue(name: string, value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  return SENSITIVE_HEADERS.has(name.toLowerCase()) ? '[REDACTED]' : value;
+function generateRequestId(): string {
+  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  const randomPart = cryptoApi?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+  return randomPart.slice(0, 128);
 }
 
-function safeHeaders(headers: Headers): Record<string, string> {
-  const result: Record<string, string> = {};
-  headers.forEach((value, key) => {
-    const safe = safeHeaderValue(key, value);
-    if (safe !== undefined) result[key] = safe;
-  });
-  return result;
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message.slice(0, 200);
+  if (typeof error === 'string') return error.slice(0, 200);
+  return 'unknown error';
 }
 
-async function safeBodyPreview(response: Response): Promise<string | undefined> {
+function errorCode(error: unknown): string | undefined {
+  if (typeof error === 'object' && error !== null) {
+    const candidate = (error as { code?: unknown }).code;
+    if (typeof candidate === 'string' && candidate.length > 0) return candidate.slice(0, 80);
+  }
+  return undefined;
+}
+
+function shortErrorCodeFromResponse(response: Response): Promise<string | undefined> {
   const contentType = response.headers.get('content-type') ?? '';
-  if (!contentType.includes('application/json') && !contentType.includes('text/')) return undefined;
-  if (contentType.includes('text/html')) return undefined;
-  const clone = response.clone();
-  const text = await clone.text();
-  return text.length > MAX_LOG_BODY_BYTES ? `${text.slice(0, MAX_LOG_BODY_BYTES)}…[truncated]` : text;
+  if (!contentType.includes('application/json')) return Promise.resolve(undefined);
+  return response
+    .clone()
+    .json()
+    .then((body) => {
+      if (typeof body !== 'object' || body === null) return undefined;
+      const candidate = (body as { error?: { code?: unknown }; code?: unknown }).error?.code
+        ?? (body as { code?: unknown }).code;
+      return typeof candidate === 'string' && candidate.length > 0 ? candidate.slice(0, 80) : undefined;
+    })
+    .catch(() => undefined);
 }
 
-export function requestLogger(enabled?: boolean): MiddlewareHandler<{ Bindings: LoggableEnv }> {
-  return async (c, next) => {
-    if (!(enabled ?? isDevMode(c))) return next();
+/**
+ * Structured JSON request logging.
+ * Never logs headers, cookies, tokens, OTP, passwords, or request/response bodies.
+ * Register `logger.onError` via `app.onError` so exceptions are logged with their short message.
+ */
+export function requestLogger(
+  options: LoggerOptions = {},
+): MiddlewareHandler & { onError: ErrorHandler } {
+  const now = options.now ?? Date.now;
+  const random = options.random ?? Math.random;
+  const slowThresholdMs = options.slowThresholdMs ?? SLOW_REQUEST_MS;
+  const sinks = {
+    info: options.sinks?.info ?? ((line: string) => console.log(line)),
+    warn: options.sinks?.warn ?? ((line: string) => console.warn(line)),
+    error: options.sinks?.error ?? ((line: string) => console.error(line)),
+  };
+  const requests = new WeakMap<Request, RequestMeta>();
 
-    const start = Date.now();
-    const method = c.req.method;
-    const path = c.req.path;
-    console.log(`[api:req] ${method} ${path}`, {
-      query: c.req.query(),
-      headers: safeHeaders(c.req.raw.headers),
-    });
+  const emit = (level: LogLevel, fields: LogFields) => {
+    sinks[level](JSON.stringify({ ts: new Date().toISOString(), level, ...fields }));
+  };
 
-    try {
-      await next();
-    } catch (error) {
-      console.error(`[api:err] ${method} ${path} (${Date.now() - start}ms)`, error);
-      throw error;
-    }
+  const fields = (meta: RequestMeta, status: number): LogFields => ({
+    reqId: meta.reqId,
+    cfRay: meta.cfRay,
+    method: meta.method,
+    path: meta.path,
+    status,
+    ms: now() - meta.start,
+  });
+
+  const middleware: MiddlewareHandler = async (c, next) => {
+    const dev = options.dev ?? isDevMode(c);
+    const sampleRate = options.sampleRate ?? (dev ? 1 : PROD_SAMPLE_RATE);
+
+    const reqId = c.req.header(REQUEST_ID_HEADER)?.slice(0, 128) || generateRequestId();
+    const cfRay = c.req.header(CF_RAY_HEADER) ?? null;
+    c.header(REQUEST_ID_HEADER, reqId);
+
+    const meta: RequestMeta = {
+      reqId,
+      cfRay,
+      method: c.req.method,
+      path: c.req.path,
+      start: now(),
+      errorLogged: false,
+    };
+    requests.set(c.req.raw, meta);
+
+    await next();
 
     const response = c.res;
-    let body: string | undefined;
-    try {
-      body = await safeBodyPreview(response);
-    } catch {
-      body = '[unreadable]';
+    const status = response.status;
+    const base = fields(meta, status);
+
+    if (status >= 500) {
+      if (meta.errorLogged) return;
+      const errCode = await shortErrorCodeFromResponse(response);
+      emit('error', { ...base, errCode, errMsg: errCode ?? 'internal server error' });
+      return;
     }
-    console.log(`[api:res] ${method} ${path} ${response.status} (${Date.now() - start}ms)`, {
-      headers: safeHeaders(response.headers),
-      body,
-    });
+
+    if (status >= 400) {
+      const errCode = await shortErrorCodeFromResponse(response);
+      emit('warn', errCode ? { ...base, errCode } : base);
+      return;
+    }
+
+    if (base.ms < slowThresholdMs && random() >= sampleRate) return;
+    emit('info', base);
   };
+
+  const onError: ErrorHandler = (error, c) => {
+    const meta = requests.get(c.req.raw);
+    if (meta) {
+      meta.errorLogged = true;
+      emit('error', {
+        ...fields(meta, 500),
+        errCode: errorCode(error),
+        errMsg: errorMessage(error),
+      });
+    }
+    return c.text('Internal Server Error', 500);
+  };
+
+  return Object.assign(middleware, { onError });
 }

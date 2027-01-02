@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 
 import { POLICY_ROUTES } from '@aivo/i18n/policy';
 
-import App from '../App.tsx';
 import { PolicyPage } from '../pages/PolicyPage.tsx';
 import { LoginScreen } from './LoginScreen.tsx';
+import { SignedInEmptyPage, signOutOnWeb } from './SignedInEmptyPage.tsx';
 import { useAuthSession } from './use-auth-session.ts';
 
 function isPolicyRoute(pathname: string): boolean {
@@ -15,6 +15,7 @@ export function AuthRoot() {
   const auth = useAuthSession();
   const [pathname, setPathname] = useState(() => window.location.pathname);
   const [forceLogin, setForceLogin] = useState(() => window.location.pathname === '/login');
+  const [exiting, setExiting] = useState(false);
 
   const navigate = (path: string) => {
     if (window.location.pathname !== path) {
@@ -50,19 +51,17 @@ export function AuthRoot() {
   }
 
   return (
-    <App
-      auth={{
-        ...auth,
-        refresh: async () => {
-          await auth.refresh();
-          navigate('/');
-        },
-        signOut: async () => {
-          await auth.signOut();
+    <SignedInEmptyPage
+      user={auth.user}
+      exiting={exiting}
+      onExit={() => {
+        setExiting(true);
+        void signOutOnWeb().finally(() => {
+          setExiting(false);
           setForceLogin(true);
-        },
+          navigate('/login');
+        });
       }}
-      onNavigate={navigate}
     />
   );
 }

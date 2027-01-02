@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { Hono, type MiddlewareHandler } from 'hono';
 
 import {
   authErrorResponse,
@@ -9,6 +10,7 @@ import {
   type SessionsResponse,
 } from '@aivo/contracts';
 
+import { requestLogger, type LoggerOptions } from './logger.ts';
 import { app, createApp } from './index.ts';
 import { SESSION_LIFETIME_SECONDS, type AuthEnv } from './auth/auth.ts';
 
@@ -153,42 +155,123 @@ describe('protected auth routes', () => {
   });
 });
 
-describe('dev request logging', () => {
-  it('logs request and response with redacted credentials on localhost', async () => {
-    const logs: unknown[][] = [];
-    const info = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
-      logs.push(args);
+describe('structured request logging', () => {
+  const makeLogger = (overrides: Partial<LoggerOptions> = {}) => {
+    const logs: Record<string, unknown>[] = [];
+    const sink = (line: unknown) => logs.push(JSON.parse(String(line)) as Record<string, unknown>);
+    const opts: LoggerOptions = {
+      dev: true,
+      now: () => 1700000000000,
+      random: () => 0,
+      sinks: { info: sink, warn: sink, error: sink },
+      ...overrides,
+    };
+    return { logs, opts };
+  };
+
+  it('logs JSON with required fields on 200 and echoes x-request-id', async () => {
+    const { logs, opts } = makeLogger();
+    const api = createApp({ env: baseEnv(), logger: opts });
+    const res = await api.request('http://localhost:8787/api/v1/auth/providers', {
+      headers: {
+        'x-request-id': 'req-123',
+        'cf-ray': 'ray-abc',
+        authorization: 'Bearer super-secret',
+        cookie: 'better-auth.session_token=secret',
+      },
     });
-    try {
-      const devApp = createApp({ env: baseEnv({ DEV: 'true' }) });
-      const res = await devApp.request('http://localhost:8787/api/v1/auth/providers?debug=1', {
-        headers: { authorization: 'Bearer secret-token', 'x-trace-id': 'trace-1' },
-      });
-      expect(res.status).toBe(200);
-      const reqLog = logs.find((entry) => String(entry[0]).startsWith('[api:req]'));
-      const resLog = logs.find((entry) => String(entry[0]).startsWith('[api:res]'));
-      expect(reqLog).toBeDefined();
-      expect(resLog).toBeDefined();
-      const reqMeta = reqLog?.[1] as { headers: Record<string, string>; query: Record<string, string> };
-      expect(reqMeta.headers.authorization).toBe('[REDACTED]');
-      expect(reqMeta.headers['x-trace-id']).toBe('trace-1');
-      expect(reqMeta.query.debug).toBe('1');
-      const resMeta = resLog?.[1] as { body: string };
-      expect(resMeta.body).toContain('providers');
-    } finally {
-      info.mockRestore();
-    }
+    expect(res.headers.get('x-request-id')).toBe('req-123');
+    expect(logs).toHaveLength(1);
+    const entry = logs[0];
+    expect(entry).toMatchObject({
+      ts: expect.any(String),
+      level: 'info',
+      reqId: 'req-123',
+      cfRay: 'ray-abc',
+      method: 'GET',
+      path: '/api/v1/auth/providers',
+      status: 200,
+      ms: 0,
+    });
+    const serialized = JSON.stringify(entry);
+      expect(serialized).not.toContain('super-secret');
+      expect(serialized).not.toContain('session_token');
+      expect(serialized).not.toContain('providers":[');
   });
 
-  it('does not log in non-dev mode', async () => {
-    const info = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-    try {
-      const prodApp = createApp({ env: baseEnv({ DEV: 'false' }) });
-      const res = await prodApp.request('http://localhost:8787/');
-      expect(res.status).toBe(200);
-      expect(info).not.toHaveBeenCalled();
-    } finally {
-      info.mockRestore();
-    }
+  it('logs 4xx as warn without stacktrace and with errCode', async () => {
+    const { logs, opts } = makeLogger();
+    const api = createApp({ env: baseEnv(), logger: opts });
+    const res = await api.request('http://localhost:8787/api/v1/auth/me');
+    expect(res.status).toBe(401);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      level: 'warn',
+      status: 401,
+      errCode: 'UNAUTHENTICATED',
+    });
+    expect(JSON.stringify(logs[0])).not.toContain('at ');
+  });
+
+  it('logs uncaught exceptions as error with short errMsg', async () => {
+    const { logs, opts } = makeLogger();
+    const logger = requestLogger(opts);
+    const handler: MiddlewareHandler = async () => {
+      throw new Error('boom');
+    };
+    const hono = new Hono();
+    hono.use('*', logger);
+    hono.onError(logger.onError);
+    hono.get('/boom', handler);
+    const res = await hono.request('http://localhost:8787/boom', {
+      headers: { 'x-request-id': 'req-err', 'cf-ray': 'ray-err' },
+    });
+    expect(res.status).toBe(500);
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      level: 'error',
+      reqId: 'req-err',
+      cfRay: 'ray-err',
+      status: 500,
+      errMsg: 'boom',
+    });
+  });
+
+  it('logs fast 200 only when sampled in prod, but always when slow', async () => {
+    const sampled = makeLogger({ dev: false, sampleRate: 0.05, random: () => 0.9 });
+    const sampledApi = createApp({ env: baseEnv(), logger: sampled.opts });
+    await sampledApi.request('http://localhost:8787/api/v1/auth/providers');
+    expect(sampled.logs).toHaveLength(0);
+
+    const slow = makeLogger({
+      dev: false,
+      sampleRate: 0.05,
+      random: () => 0.9,
+      slowThresholdMs: 1000,
+      now: (() => {
+        let t = 0;
+        return () => (t += 600);
+      })(),
+    });
+    const slowApi = new Hono();
+    slowApi.use('*', requestLogger({
+      ...slow.opts,
+      sinks: { info: (line) => slow.logs.push(JSON.parse(line) as Record<string, unknown>) },
+    }));
+    slowApi.get('/slow', async (c) => {
+      slow.opts.now?.();
+      return c.text('ok');
+    });
+    await slowApi.request('http://localhost:8787/slow');
+    expect(slow.logs).toHaveLength(1);
+    expect(slow.logs[0]).toMatchObject({ level: 'info', status: 200 });
+    expect(Number(slow.logs[0].ms)).toBeGreaterThanOrEqual(1000);
+  });
+
+  it('never emits logs when dev is false and sampling rate is 0', async () => {
+    const { logs, opts } = makeLogger({ dev: false, sampleRate: 0 });
+    const api = createApp({ env: baseEnv(), logger: opts });
+    await api.request('http://localhost:8787/api/v1/auth/providers');
+    expect(logs).toHaveLength(0);
   });
 });
