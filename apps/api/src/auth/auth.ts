@@ -1,6 +1,6 @@
-import { betterAuth, type BetterAuthOptions } from 'better-auth';
-import { bearer } from 'better-auth/plugins';
-import { emailOTP } from 'better-auth/plugins';
+import { betterAuth, type BetterAuthOptions } from "better-auth";
+import { bearer } from "better-auth/plugins";
+import { emailOTP } from "better-auth/plugins";
 
 export type AuthEmailBinding = {
   send: (message: {
@@ -35,29 +35,37 @@ export type AuthRuntime = {
 export const SESSION_LIFETIME_SECONDS = 60 * 60 * 24 * 30;
 
 function isConfigured(value: string | undefined): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
+  return typeof value === "string" && value.trim().length > 0;
 }
 
-export function availableAuthProviders(env: AuthEnv): Array<'google' | 'facebook' | 'email-otp'> {
-  const providers: Array<'google' | 'facebook' | 'email-otp'> = [];
-  if (isConfigured(env.GOOGLE_CLIENT_ID) && isConfigured(env.GOOGLE_CLIENT_SECRET)) {
-    providers.push('google');
+export function availableAuthProviders(
+  env: AuthEnv,
+): Array<"google" | "facebook" | "email-otp"> {
+  const providers: Array<"google" | "facebook" | "email-otp"> = [];
+  if (
+    isConfigured(env.GOOGLE_CLIENT_ID) &&
+    isConfigured(env.GOOGLE_CLIENT_SECRET)
+  ) {
+    providers.push("google");
   }
-  if (isConfigured(env.FACEBOOK_CLIENT_ID) && isConfigured(env.FACEBOOK_CLIENT_SECRET)) {
-    providers.push('facebook');
+  if (
+    isConfigured(env.FACEBOOK_CLIENT_ID) &&
+    isConfigured(env.FACEBOOK_CLIENT_SECRET)
+  ) {
+    providers.push("facebook");
   }
   if (isConfigured(env.AUTH_OTP_FROM) && env.EMAIL) {
-    providers.push('email-otp');
+    providers.push("email-otp");
   }
   return providers;
 }
 
-export const LOCAL_API_ORIGIN = 'http://localhost:8787';
-export const LOCAL_WEB_ORIGIN = 'http://localhost:5188';
-export const PROD_API_ORIGIN = 'https://api.aivo.website';
-export const PROD_WEB_ORIGIN = 'https://aivo.website';
-export const MOBILE_CALLBACK_ORIGIN = 'aivo://';
-export const OAUTH_ERROR_URL = '/?error=oauth_failed';
+export const LOCAL_API_ORIGIN = "http://localhost:8787";
+export const LOCAL_WEB_ORIGIN = "http://localhost:5188";
+export const PROD_API_ORIGIN = "https://api.aivo.website";
+export const PROD_WEB_ORIGIN = "https://aivo.website";
+export const MOBILE_CALLBACK_ORIGIN = "aivo://";
+export const OAUTH_ERROR_URL = "/?error=oauth_failed";
 
 /**
  * Facebook Graph `/me` does not return `email_verified` by default, so Better Auth
@@ -73,7 +81,9 @@ function mapFacebookProfileToUser(profile: {
 }): { emailVerified: boolean } {
   return {
     emailVerified:
-      profile.email_verified ?? profile.emailVerified ?? Boolean(profile.email?.trim()),
+      profile.email_verified ??
+      profile.emailVerified ??
+      Boolean(profile.email?.trim()),
   };
 }
 
@@ -90,7 +100,9 @@ function originFrom(url: string | undefined): string | undefined {
   }
 }
 
-export function defaultTrustedOrigins(env: Pick<AuthEnv, 'BETTER_AUTH_URL' | 'WEB_APP_URL'> = {}): string[] {
+export function defaultTrustedOrigins(
+  env: Pick<AuthEnv, "BETTER_AUTH_URL" | "WEB_APP_URL"> = {},
+): string[] {
   return Array.from(
     new Set(
       [
@@ -110,20 +122,26 @@ export function createAuthOptions(runtime: AuthRuntime): BetterAuthOptions {
   const { env } = runtime;
   const secret = env.BETTER_AUTH_SECRET;
   if (!isConfigured(secret)) {
-    throw new Error('BETTER_AUTH_SECRET is required');
+    throw new Error("BETTER_AUTH_SECRET is required");
   }
 
   const baseURL = env.BETTER_AUTH_URL ?? runtime.requestUrl ?? PROD_API_ORIGIN;
   const trustedOrigins = defaultTrustedOrigins(env);
 
-  const socialProviders: BetterAuthOptions['socialProviders'] = {};
-  if (isConfigured(env.GOOGLE_CLIENT_ID) && isConfigured(env.GOOGLE_CLIENT_SECRET)) {
+  const socialProviders: BetterAuthOptions["socialProviders"] = {};
+  if (
+    isConfigured(env.GOOGLE_CLIENT_ID) &&
+    isConfigured(env.GOOGLE_CLIENT_SECRET)
+  ) {
     socialProviders.google = {
       clientId: env.GOOGLE_CLIENT_ID,
       clientSecret: env.GOOGLE_CLIENT_SECRET,
     };
   }
-  if (isConfigured(env.FACEBOOK_CLIENT_ID) && isConfigured(env.FACEBOOK_CLIENT_SECRET)) {
+  if (
+    isConfigured(env.FACEBOOK_CLIENT_ID) &&
+    isConfigured(env.FACEBOOK_CLIENT_SECRET)
+  ) {
     socialProviders.facebook = {
       clientId: env.FACEBOOK_CLIENT_ID,
       clientSecret: env.FACEBOOK_CLIENT_SECRET,
@@ -143,10 +161,14 @@ export function createAuthOptions(runtime: AuthRuntime): BetterAuthOptions {
       errorURL: OAUTH_ERROR_URL,
       onError(error) {
         // Avoid logging raw OAuth state, tokens, or query parameters.
-        const message = error instanceof Error
-          ? error.message.split(/[?&=:]/)[0]?.trim().slice(0, 120) ?? 'unknown'
-          : 'unknown';
-        console.error('[auth] oauth_error', message || 'unknown');
+        const message =
+          error instanceof Error
+            ? (error.message
+                .split(/[?&=:]/)[0]
+                ?.trim()
+                .slice(0, 120) ?? "unknown")
+            : "unknown";
+        console.error("[auth] oauth_error", message || "unknown");
       },
     },
     emailVerification: {
@@ -164,7 +186,7 @@ export function createAuthOptions(runtime: AuthRuntime): BetterAuthOptions {
     },
     advanced: {
       ipAddress: {
-        ipAddressHeaders: ['cf-connecting-ip'],
+        ipAddressHeaders: ["cf-connecting-ip"],
       },
     },
     socialProviders,
@@ -175,17 +197,19 @@ export function createAuthOptions(runtime: AuthRuntime): BetterAuthOptions {
         otpLength: 6,
         expiresIn: 300,
         allowedAttempts: 5,
-        storeOTP: 'hashed',
+        storeOTP: "hashed",
         rateLimit: {
           window: 60,
           max: 3,
         },
         async sendVerificationOTP({ email, otp, type }) {
           if (!sendEmail || !isConfigured(otpFrom)) {
-            throw new Error('OTP delivery is not configured');
+            throw new Error("OTP delivery is not configured");
           }
           const subject =
-            type === 'sign-in' ? 'Your AIVO sign-in code' : 'Your AIVO verification code';
+            type === "sign-in"
+              ? "Your AIVO sign-in code"
+              : "Your AIVO verification code";
           const delivery = sendEmail.send({
             to: email,
             from: otpFrom,

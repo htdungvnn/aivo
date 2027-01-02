@@ -14,13 +14,13 @@ Voice-based meal logging is out of scope.
 
 ## Tech stack
 
-| Workspace | Technology | Purpose |
-| --- | --- | --- |
-| `apps/api` | Hono, Cloudflare Workers | Backend HTTP API |
-| `apps/web` | React, Vite, TypeScript | Web application |
-| `apps/mobile` | Expo, React Native, TypeScript | iOS and Android application |
-| `packages/*` | TypeScript | Shared contracts, utilities, and configuration as applicable |
-| Root | pnpm, Turborepo | Workspaces and task orchestration |
+| Workspace     | Technology                     | Purpose                                                      |
+| ------------- | ------------------------------ | ------------------------------------------------------------ |
+| `apps/api`    | Hono, Cloudflare Workers       | Backend HTTP API                                             |
+| `apps/web`    | React, Vite, TypeScript        | Web application                                              |
+| `apps/mobile` | Expo, React Native, TypeScript | iOS and Android application                                  |
+| `packages/*`  | TypeScript                     | Shared contracts, utilities, and configuration as applicable |
+| Root          | pnpm, Turborepo                | Workspaces and task orchestration                            |
 
 ## Repository layout
 

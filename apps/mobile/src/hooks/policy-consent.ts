@@ -1,11 +1,8 @@
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from "expo-secure-store";
 
-import {
-  createPolicyConsent,
-  hasAcceptedPolicy,
-} from '@aivo/i18n/policy';
+import { createPolicyConsent, hasAcceptedPolicy } from "@aivo/i18n/policy";
 
-const POLICY_CONSENT_KEY = 'aivo.policy.consent';
+const POLICY_CONSENT_KEY = "aivo.policy.consent";
 
 export async function getPolicyConsent(): Promise<string | null> {
   try {

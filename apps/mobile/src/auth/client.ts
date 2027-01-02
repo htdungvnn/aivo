@@ -1,20 +1,22 @@
-import Constants from 'expo-constants';
-import * as Linking from 'expo-linking';
-import * as SecureStore from 'expo-secure-store';
-import * as WebBrowser from 'expo-web-browser';
+import Constants from "expo-constants";
+import * as Linking from "expo-linking";
+import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
 
 import {
   AUTH_ERROR_MESSAGES,
   meResponseSchema,
   type AuthErrorCode,
   type PublicUser,
-} from '@aivo/contracts';
+} from "@aivo/contracts";
 
 export const API_BASE_URL =
-  (Constants.expoConfig?.extra?.aivoApiUrl as string | undefined)?.replace(/\/$/, '') ??
-  'https://api.aivo.website';
+  (Constants.expoConfig?.extra?.aivoApiUrl as string | undefined)?.replace(
+    /\/$/,
+    "",
+  ) ?? "https://api.aivo.website";
 
-const SESSION_TOKEN_KEY = 'aivo.session.token';
+const SESSION_TOKEN_KEY = "aivo.session.token";
 
 export type AuthSession = {
   token: string;
@@ -22,29 +24,36 @@ export type AuthSession = {
 };
 
 export type AuthResult =
-  | { status: 'signed-in'; session: AuthSession }
-  | { status: 'signed-out' }
-  | { status: 'error'; code: AuthErrorCode };
+  | { status: "signed-in"; session: AuthSession }
+  | { status: "signed-out" }
+  | { status: "error"; code: AuthErrorCode };
 
-async function request(path: string, init: RequestInit = {}, token?: string): Promise<Response> {
+async function request(
+  path: string,
+  init: RequestInit = {},
+  token?: string,
+): Promise<Response> {
   const headers = new Headers(init.headers);
-  headers.set('Content-Type', 'application/json');
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  headers.set("Content-Type", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   return fetch(`${API_BASE_URL}${path}`, { ...init, headers });
 }
 
 function errorCodeFromStatus(status: number): AuthErrorCode {
-  if (status === 401) return 'UNAUTHENTICATED';
-  if (status === 403) return 'FORBIDDEN';
-  if (status === 429) return 'RATE_LIMITED';
-  if (status >= 500) return 'INTERNAL_ERROR';
-  return 'VALIDATION_ERROR';
+  if (status === 401) return "UNAUTHENTICATED";
+  if (status === 403) return "FORBIDDEN";
+  if (status === 429) return "RATE_LIMITED";
+  if (status >= 500) return "INTERNAL_ERROR";
+  return "VALIDATION_ERROR";
 }
 
-function errorCodeFromBody(body: unknown, fallback: AuthErrorCode): AuthErrorCode {
-  if (typeof body === 'object' && body !== null && 'error' in body) {
+function errorCodeFromBody(
+  body: unknown,
+  fallback: AuthErrorCode,
+): AuthErrorCode {
+  if (typeof body === "object" && body !== null && "error" in body) {
     const code = (body as { error?: { code?: unknown } }).error?.code;
-    if (typeof code === 'string' && code in AUTH_ERROR_MESSAGES) {
+    if (typeof code === "string" && code in AUTH_ERROR_MESSAGES) {
       return code as AuthErrorCode;
     }
   }
@@ -73,65 +82,82 @@ export async function clearSessionToken(): Promise<void> {
 
 export async function fetchCurrentUser(token: string): Promise<AuthResult> {
   try {
-    const res = await request('/api/v1/auth/me', { method: 'GET' }, token);
+    const res = await request("/api/v1/auth/me", { method: "GET" }, token);
     if (!res.ok) {
-      return { status: 'error', code: errorCodeFromStatus(res.status) };
+      return { status: "error", code: errorCodeFromStatus(res.status) };
     }
     const parsed = meResponseSchema.safeParse(await res.json());
-    if (!parsed.success) return { status: 'error', code: 'INTERNAL_ERROR' };
-    return { status: 'signed-in', session: { token, user: parsed.data.user } };
+    if (!parsed.success) return { status: "error", code: "INTERNAL_ERROR" };
+    return { status: "signed-in", session: { token, user: parsed.data.user } };
   } catch {
-    return { status: 'error', code: 'INTERNAL_ERROR' };
+    return { status: "error", code: "INTERNAL_ERROR" };
   }
 }
 
 export async function restoreSession(): Promise<AuthResult> {
   const token = await getStoredSessionToken();
-  if (!token) return { status: 'signed-out' };
+  if (!token) return { status: "signed-out" };
   const result = await fetchCurrentUser(token);
-  if (result.status !== 'signed-in') {
+  if (result.status !== "signed-in") {
     await clearSessionToken();
-    return result.status === 'error' && result.code === 'INTERNAL_ERROR'
-      ? { status: 'signed-out' }
+    return result.status === "error" && result.code === "INTERNAL_ERROR"
+      ? { status: "signed-out" }
       : result;
   }
   return result;
 }
 
-export async function sendEmailOtp(email: string): Promise<AuthErrorCode | null> {
+export async function sendEmailOtp(
+  email: string,
+): Promise<AuthErrorCode | null> {
   try {
-    const res = await request('/api/auth/email-otp/send-verification-otp', {
-      method: 'POST',
-      body: JSON.stringify({ email: email.trim().toLowerCase(), type: 'sign-in' }),
+    const res = await request("/api/auth/email-otp/send-verification-otp", {
+      method: "POST",
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        type: "sign-in",
+      }),
     });
     if (!res.ok) {
-      return errorCodeFromBody(await res.json().catch(() => null), errorCodeFromStatus(res.status));
+      return errorCodeFromBody(
+        await res.json().catch(() => null),
+        errorCodeFromStatus(res.status),
+      );
     }
     return null;
   } catch {
-    return 'INTERNAL_ERROR';
+    return "INTERNAL_ERROR";
   }
 }
 
-export async function signInWithEmailOtp(email: string, otp: string): Promise<AuthResult> {
+export async function signInWithEmailOtp(
+  email: string,
+  otp: string,
+): Promise<AuthResult> {
   try {
-    const res = await request('/api/auth/sign-in/email-otp', {
-      method: 'POST',
-      body: JSON.stringify({ email: email.trim().toLowerCase(), otp: otp.trim() }),
+    const res = await request("/api/auth/sign-in/email-otp", {
+      method: "POST",
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        otp: otp.trim(),
+      }),
     });
     if (!res.ok) {
       return {
-        status: 'error',
-        code: errorCodeFromBody(await res.json().catch(() => null), errorCodeFromStatus(res.status)),
+        status: "error",
+        code: errorCodeFromBody(
+          await res.json().catch(() => null),
+          errorCodeFromStatus(res.status),
+        ),
       };
     }
     const body = (await res.json()) as { token?: string };
-    const token = res.headers.get('set-auth-token') ?? body.token;
-    if (!token) return { status: 'error', code: 'INTERNAL_ERROR' };
+    const token = res.headers.get("set-auth-token") ?? body.token;
+    if (!token) return { status: "error", code: "INTERNAL_ERROR" };
     await storeSessionToken(token);
     return fetchCurrentUser(token);
   } catch {
-    return { status: 'error', code: 'INTERNAL_ERROR' };
+    return { status: "error", code: "INTERNAL_ERROR" };
   }
 }
 
@@ -139,7 +165,7 @@ export async function signOut(): Promise<void> {
   const token = await getStoredSessionToken();
   if (token) {
     try {
-      await request('/api/v1/auth/logout', { method: 'POST' }, token);
+      await request("/api/v1/auth/logout", { method: "POST" }, token);
     } catch {
       // Clear local credential even when the network is unavailable.
     }
@@ -150,28 +176,32 @@ export async function signOut(): Promise<void> {
 export function getOAuthRedirectUrl(): string {
   // Use the app's registered custom scheme. Linking.createURL() returns exp://
   // in Expo Go / development builds, which is not an allowed OAuth callback origin.
-  return 'aivo://auth/callback';
+  return "aivo://auth/callback";
 }
 
-const MOBILE_CALLBACK_SCHEME = 'aivo://';
+const MOBILE_CALLBACK_SCHEME = "aivo://";
 export const MOBILE_CALLBACK_URL = getOAuthRedirectUrl();
 
-export function parseSocialCallback(parsed: Linking.ParsedURL): { status: 'error'; code: 'INVALID_CREDENTIALS' } | { status: 'signed-in' } {
+export function parseSocialCallback(
+  parsed: Linking.ParsedURL,
+): { status: "error"; code: "INVALID_CREDENTIALS" } | { status: "signed-in" } {
   const errorCode =
     parsed.queryParams?.error ??
     parsed.queryParams?.error_code ??
     parsed.queryParams?.code;
-  if (errorCode) return { status: 'error', code: 'INVALID_CREDENTIALS' };
-  return { status: 'signed-in' };
+  if (errorCode) return { status: "error", code: "INVALID_CREDENTIALS" };
+  return { status: "signed-in" };
 }
 
-export async function signInWithSocial(provider: 'google' | 'facebook'): Promise<AuthResult> {
+export async function signInWithSocial(
+  provider: "google" | "facebook",
+): Promise<AuthResult> {
   const redirectUrl = getOAuthRedirectUrl();
   try {
     // errorCallbackURL ensures Better Auth sends OAuth failures back to the app
     // scheme instead of rendering its built-in HTML error page.
-    const startRes = await request('/api/auth/sign-in/social', {
-      method: 'POST',
+    const startRes = await request("/api/auth/sign-in/social", {
+      method: "POST",
       body: JSON.stringify({
         provider,
         callbackURL: redirectUrl,
@@ -181,38 +211,48 @@ export async function signInWithSocial(provider: 'google' | 'facebook'): Promise
     });
     if (!startRes.ok) {
       return {
-        status: 'error',
-        code: errorCodeFromBody(await startRes.json().catch(() => null), errorCodeFromStatus(startRes.status)),
+        status: "error",
+        code: errorCodeFromBody(
+          await startRes.json().catch(() => null),
+          errorCodeFromStatus(startRes.status),
+        ),
       };
     }
     const { url } = (await startRes.json()) as { url?: string };
-    if (!url) return { status: 'error', code: 'PROVIDER_UNAVAILABLE' };
+    if (!url) return { status: "error", code: "PROVIDER_UNAVAILABLE" };
 
     const result = await WebBrowser.openAuthSessionAsync(url, redirectUrl, {
       preferEphemeralSession: true,
     });
-    if (result.type !== 'success' || !result.url.startsWith(MOBILE_CALLBACK_SCHEME)) {
-      return { status: 'error', code: 'INVALID_CREDENTIALS' };
+    if (
+      result.type !== "success" ||
+      !result.url.startsWith(MOBILE_CALLBACK_SCHEME)
+    ) {
+      return { status: "error", code: "INVALID_CREDENTIALS" };
     }
     const callback = parseSocialCallback(Linking.parse(result.url));
-    if (callback.status !== 'signed-in') return callback;
+    if (callback.status !== "signed-in") return callback;
     // RN fetch does not expose Set-Cookie. After the OAuth callback sets a
     // session cookie on the API origin, call get-session (with credentials)
     // so Better Auth's bearer plugin exposes the token via set-auth-token.
     const response = await fetch(`${API_BASE_URL}/api/auth/get-session`, {
-      method: 'GET',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', Origin: 'aivo://' },
+      method: "GET",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", Origin: "aivo://" },
     });
-    const token = response.headers.get('set-auth-token') ?? ((await response.json()) as { token?: string }).token;
-    if (!token) return { status: 'error', code: 'INVALID_CREDENTIALS' };
+    const token =
+      response.headers.get("set-auth-token") ??
+      ((await response.json()) as { token?: string }).token;
+    if (!token) return { status: "error", code: "INVALID_CREDENTIALS" };
     await storeSessionToken(token);
     return fetchCurrentUser(token);
   } catch {
-    return { status: 'error', code: 'INTERNAL_ERROR' };
+    return { status: "error", code: "INTERNAL_ERROR" };
   }
 }
 
-export function listenForAuthCallback(listener: (url: string) => void): { remove: () => void } {
-  return Linking.addEventListener('url', ({ url }) => listener(url));
+export function listenForAuthCallback(listener: (url: string) => void): {
+  remove: () => void;
+} {
+  return Linking.addEventListener("url", ({ url }) => listener(url));
 }

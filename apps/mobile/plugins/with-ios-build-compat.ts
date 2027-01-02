@@ -3,9 +3,9 @@ import {
   withAppDelegate,
   withPodfile,
   type ConfigPlugin,
-} from 'expo/config-plugins';
+} from "expo/config-plugins";
 
-const WORKLETS_STABLE_API_TARGET = '0.14.0';
+const WORKLETS_STABLE_API_TARGET = "0.14.0";
 const OBSOLETE_SOURCE_URL_OVERRIDE = `  override func sourceURL(for bridge: RCTBridge) -> URL? {
     // needed to return the correct URL for expo-dev-client.
     bridge.bundleURL ?? bundleURL()
@@ -23,13 +23,13 @@ const withIosBuildCompat: ConfigPlugin = (config) => {
   config = withPodfile(config, (podfileConfig) => {
     const contents = podfileConfig.modResults.contents;
 
-    if (!contents.includes('post_install do |installer|')) {
+    if (!contents.includes("post_install do |installer|")) {
       throw new Error(
-        'withIosBuildCompat: expected a Podfile post_install hook from Expo prebuild',
+        "withIosBuildCompat: expected a Podfile post_install hook from Expo prebuild",
       );
     }
 
-    if (contents.includes('WORKLETS_STABLE_API_TARGET')) {
+    if (contents.includes("WORKLETS_STABLE_API_TARGET")) {
       return podfileConfig;
     }
 
@@ -57,15 +57,22 @@ const withIosBuildCompat: ConfigPlugin = (config) => {
   // Expo templates because RCTBridgeDelegate no longer declares sourceURL(for:)
   // on React Native 0.89 / Xcode 27.
   return withAppDelegate(config, (appDelegateConfig) => {
-    if (appDelegateConfig.modResults.language !== 'swift') {
+    if (appDelegateConfig.modResults.language !== "swift") {
       return appDelegateConfig;
     }
 
     appDelegateConfig.modResults.contents =
-      appDelegateConfig.modResults.contents.replace(OBSOLETE_SOURCE_URL_OVERRIDE, '');
+      appDelegateConfig.modResults.contents.replace(
+        OBSOLETE_SOURCE_URL_OVERRIDE,
+        "",
+      );
 
     return appDelegateConfig;
   });
 };
 
-export default createRunOncePlugin(withIosBuildCompat, 'with-ios-build-compat', '1.0.0');
+export default createRunOncePlugin(
+  withIosBuildCompat,
+  "with-ios-build-compat",
+  "1.0.0",
+);

@@ -1,13 +1,16 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useCallback, useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useCallback, useEffect, useState } from "react";
+import { useColorScheme } from "react-native";
 
-import { LocaleProvider } from '@/components/locale-provider';
-import { PolicyConsentModal, usePolicyConsent } from '@/components/policy-consent';
-import { SignedInEmptyPage } from '@/components/SignedInEmptyPage';
-import { LoginScreen } from '@/auth/LoginScreen';
-import { getStoredSessionToken } from '@/auth/client';
+import { LocaleProvider } from "@/components/locale-provider";
+import {
+  PolicyConsentModal,
+  usePolicyConsent,
+} from "@/components/policy-consent";
+import { SignedInEmptyPage } from "@/components/SignedInEmptyPage";
+import { LoginScreen } from "@/auth/LoginScreen";
+import { getStoredSessionToken } from "@/auth/client";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -35,13 +38,17 @@ function LoginContent() {
   }, []);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       {signedIn ? (
         <SignedInEmptyPage onExit={() => setSignedIn(false)} />
       ) : (
         <LoginScreen onAuthenticated={onAuthenticated} />
       )}
-      <PolicyConsentModal visible={!checking && needsConsent} onAccept={accept} onDecline={decline} />
+      <PolicyConsentModal
+        visible={!checking && needsConsent}
+        onAccept={accept}
+        onDecline={decline}
+      />
     </ThemeProvider>
   );
 }

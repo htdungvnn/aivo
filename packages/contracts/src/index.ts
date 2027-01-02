@@ -1,16 +1,16 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const authErrorCodeSchema = z.enum([
-  'UNAUTHENTICATED',
-  'FORBIDDEN',
-  'INVALID_CREDENTIALS',
-  'EMAIL_NOT_VERIFIED',
-  'RATE_LIMITED',
-  'VALIDATION_ERROR',
-  'SESSION_EXPIRED',
-  'PROVIDER_UNAVAILABLE',
-  'EMAIL_DELIVERY_FAILED',
-  'INTERNAL_ERROR',
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "INVALID_CREDENTIALS",
+  "EMAIL_NOT_VERIFIED",
+  "RATE_LIMITED",
+  "VALIDATION_ERROR",
+  "SESSION_EXPIRED",
+  "PROVIDER_UNAVAILABLE",
+  "EMAIL_DELIVERY_FAILED",
+  "INTERNAL_ERROR",
 ]);
 
 export type AuthErrorCode = z.infer<typeof authErrorCodeSchema>;
@@ -40,7 +40,7 @@ export const meResponseSchema = z.object({
 
 export type MeResponse = z.infer<typeof meResponseSchema>;
 
-export const authProviderSchema = z.enum(['google', 'facebook', 'email-otp']);
+export const authProviderSchema = z.enum(["google", "facebook", "email-otp"]);
 
 export type AuthProvider = z.infer<typeof authProviderSchema>;
 
@@ -52,7 +52,7 @@ export type AuthProvidersResponse = z.infer<typeof authProvidersResponseSchema>;
 
 export const emailSchema = z.string().trim().toLowerCase().email().max(254);
 
-export const emailOtpTypeSchema = z.enum(['sign-in', 'email-verification']);
+export const emailOtpTypeSchema = z.enum(["sign-in", "email-verification"]);
 
 export type EmailOtpType = z.infer<typeof emailOtpTypeSchema>;
 
@@ -98,16 +98,16 @@ export const sessionsResponseSchema = z.object({
 export type SessionsResponse = z.infer<typeof sessionsResponseSchema>;
 
 export const AUTH_ERROR_MESSAGES: Record<AuthErrorCode, string> = {
-  UNAUTHENTICATED: 'Authentication required',
-  FORBIDDEN: 'You do not have access to this resource',
-  INVALID_CREDENTIALS: 'Invalid sign-in code or credentials',
-  EMAIL_NOT_VERIFIED: 'Email address is not verified',
-  RATE_LIMITED: 'Too many requests. Please try again later',
-  VALIDATION_ERROR: 'Invalid request',
-  SESSION_EXPIRED: 'Your session has expired. Please sign in again',
-  PROVIDER_UNAVAILABLE: 'This sign-in provider is not available',
-  EMAIL_DELIVERY_FAILED: 'Unable to deliver the verification email',
-  INTERNAL_ERROR: 'An unexpected error occurred',
+  UNAUTHENTICATED: "Authentication required",
+  FORBIDDEN: "You do not have access to this resource",
+  INVALID_CREDENTIALS: "Invalid sign-in code or credentials",
+  EMAIL_NOT_VERIFIED: "Email address is not verified",
+  RATE_LIMITED: "Too many requests. Please try again later",
+  VALIDATION_ERROR: "Invalid request",
+  SESSION_EXPIRED: "Your session has expired. Please sign in again",
+  PROVIDER_UNAVAILABLE: "This sign-in provider is not available",
+  EMAIL_DELIVERY_FAILED: "Unable to deliver the verification email",
+  INTERNAL_ERROR: "An unexpected error occurred",
 };
 
 export function toPublicUser(user: {
@@ -121,12 +121,15 @@ export function toPublicUser(user: {
     id: user.id,
     email: user.email,
     emailVerified: user.emailVerified,
-    displayName: user.name ?? '',
+    displayName: user.name ?? "",
     avatarUrl: user.image ?? null,
   };
 }
 
-export function authErrorResponse(code: AuthErrorCode, message?: string): AuthError {
+export function authErrorResponse(
+  code: AuthErrorCode,
+  message?: string,
+): AuthError {
   return {
     error: {
       code,

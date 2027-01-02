@@ -40,22 +40,26 @@ Do not claim commands were run, tests passed, deployments succeeded, or pull req
 ## Architecture boundaries
 
 ### API (`apps/api`)
+
 - Keep HTTP contracts explicit and typed.
 - Validate untrusted inputs and handle errors consistently with existing conventions.
 - Keep credentials and privileged integrations on the server.
 - Verify Cloudflare runtime compatibility before using Node-only APIs.
 
 ### Web (`apps/web`)
+
 - Keep UI behavior aligned with real API capabilities.
 - Never embed server secrets in Vite client environment variables.
 - Respect shared request/response types where present.
 
 ### Mobile (`apps/mobile`)
+
 - Follow the installed Expo SDK and React Native configuration.
 - Test platform-specific functionality on the relevant simulator/device when possible.
 - Treat camera-based workout coaching as distinct from manual workout tracking.
 
 ### Shared packages (`packages/*`)
+
 - Share contracts and business rules that must remain consistent across apps.
 - Avoid adding cross-app dependencies or abstractions without a concrete need.
 - Check pnpm workspace dependency names and existing exports before importing.
@@ -63,12 +67,14 @@ Do not claim commands were run, tests passed, deployments succeeded, or pull req
 ## Product-specific boundaries
 
 ### Nutrition
+
 - Support the intended separation between manual logging and AI photo analysis.
 - Users must be able to review and edit AI-derived meal estimates before saving.
 - Explicit user-entered nutrition targets take precedence over automatically suggested targets.
 - Voice logging is excluded from current scope.
 
 ### Workout
+
 - Manual workout tracking and mobile camera AI coaching are separate features.
 - Do not represent pose analysis, live coaching, session persistence, or API support as functional until implemented and verified.
 
