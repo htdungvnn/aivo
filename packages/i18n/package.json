@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./react": "./src/index.react.ts"
+    "./react": "./src/index.react.ts",
+    "./policy": "./src/policy.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit"

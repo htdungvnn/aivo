@@ -52,6 +52,14 @@ export type Messages = {
     rateLimited: string;
     networkUnavailable: string;
     retry: string;
+    policyDraft: string;
+    policyConsentTitle: string;
+    policyConsentBody: string;
+    policyConsentTerms: string;
+    policyConsentPrivacy: string;
+    policyConsentAgree: string;
+    policyConsentDecline: string;
+    policyNotice: string;
   };
   nav: {
     features: string;
@@ -357,6 +365,16 @@ export const messages: Record<Locale, Messages> = {
       rateLimited: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
       networkUnavailable: 'Không thể kết nối mạng. Vui lòng thử lại.',
       retry: 'Thử lại',
+      policyDraft: 'BẢN DỰ THẢO — CHƯA CÔNG BỐ',
+      policyConsentTitle: 'Điều khoản & Quyền riêng tư',
+      policyConsentBody:
+        'AIVO là công cụ hỗ trợ lối sống, không phải dịch vụ y tế; nội dung AI chỉ mang tính tham khảo. Vui lòng đọc và đồng ý Điều khoản dịch vụ cùng Chính sách quyền riêng tư để tiếp tục.',
+      policyConsentTerms: 'Điều khoản dịch vụ',
+      policyConsentPrivacy: 'Chính sách quyền riêng tư',
+      policyConsentAgree: 'Tôi đồng ý',
+      policyConsentDecline: 'Để sau',
+      policyNotice:
+        'Đây là tài liệu dự thảo nội bộ, chưa công bố chính thức và còn chứa thông tin cần điền trước khi phát hành.',
     },
     nav: {
       features: 'Tính năng',
@@ -669,6 +687,16 @@ export const messages: Record<Locale, Messages> = {
       rateLimited: 'Too many requests. Please try again later.',
       networkUnavailable: 'Network unavailable. Please try again.',
       retry: 'Retry',
+      policyDraft: 'DRAFT — NOT FOR PUBLICATION',
+      policyConsentTitle: 'Terms & Privacy',
+      policyConsentBody:
+        'AIVO is a lifestyle tool, not a medical service; AI output is for reference only. Please read and accept the Terms of Service and Privacy Policy to continue.',
+      policyConsentTerms: 'Terms of Service',
+      policyConsentPrivacy: 'Privacy Policy',
+      policyConsentAgree: 'I agree',
+      policyConsentDecline: 'Later',
+      policyNotice:
+        'This is an internal draft document, not for publication, with placeholders that must be completed before release.',
     },
     nav: {
       features: 'Features',

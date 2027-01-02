@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { formatMessage, useLocale } from '@aivo/i18n/react';
+import { policyPath, termsPath } from '@aivo/i18n/policy';
 
 import { authClient, mapAuthError } from './client.ts';
 
@@ -52,7 +53,7 @@ function oauthErrorMessage(params: URLSearchParams, t: ReturnType<typeof useLoca
 }
 
 export function LoginScreen({ onSuccess }: LoginProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [step, setStep] = useState<LoginStep>('email');
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
@@ -149,7 +150,7 @@ export function LoginScreen({ onSuccess }: LoginProps) {
         <a href="/" className="inline-flex items-center" aria-label="AIVO">
           <img src="/brand/aivo-lockup.svg" alt="AIVO Health Intelligence" className="h-8 w-auto object-contain" />
         </a>
-        <a href="#support" className="text-[14px] font-semibold text-[#b0b4ba] hover:text-white transition-colors">
+        <a href="mailto:support@aivo.app" className="text-[14px] font-semibold text-[#b0b4ba] hover:text-white transition-colors">
           {t.auth.support}
         </a>
       </header>
@@ -299,8 +300,8 @@ export function LoginScreen({ onSuccess }: LoginProps) {
       <footer className="w-full px-6 md:px-12 py-6 max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-[14px] text-[#e2bfb0]">
         <p>© 2025 AIVO Health Intelligence. All rights reserved.</p>
         <div className="flex items-center gap-6">
-          <a href="#" className="hover:text-white">{t.auth.privacy}</a>
-          <a href="#" className="hover:text-white">{t.auth.terms}</a>
+          <a href={policyPath(locale)} className="hover:text-white">{t.auth.privacy}</a>
+          <a href={termsPath(locale)} className="hover:text-white">{t.auth.terms}</a>
           <a href="#support" className="hover:text-white">{t.auth.support}</a>
         </div>
       </footer>
