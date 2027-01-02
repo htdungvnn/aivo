@@ -12,7 +12,11 @@ on:
         type: boolean
         default: true
       apply_migrations:
-        description: Apply D1 migrations before deploying API
+        description: Apply D1 migrations (only when migrations changed)
+        type: boolean
+        default: false
+      force_deploy_all:
+        description: Force deploy API + Web + D1 migrations regardless of changed paths
         type: boolean
         default: false
 
@@ -72,7 +76,7 @@ jobs:
   migrate-d1:
     name: Apply D1 migrations
     needs: detect-changes
-    if: inputs.apply_migrations && needs.detect-changes.outputs.api-d1 == 'true'
+    if: (inputs.apply_migrations || inputs.force_deploy_all) && (needs.detect-changes.outputs.api-d1 == 'true' || inputs.force_deploy_all)
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -101,7 +105,7 @@ jobs:
   deploy-api:
     name: Deploy API to Cloudflare Workers
     needs: detect-changes
-    if: inputs.deploy_api && needs.detect-changes.outputs.api == 'true'
+    if: inputs.deploy_api && (needs.detect-changes.outputs.api == 'true' || inputs.force_deploy_all)
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -136,7 +140,7 @@ jobs:
   deploy-web:
     name: Deploy Web to Cloudflare Workers
     needs: detect-changes
-    if: inputs.deploy_web && needs.detect-changes.outputs.web == 'true'
+    if: inputs.deploy_web && (needs.detect-changes.outputs.web == 'true' || inputs.force_deploy_all)
     runs-on: ubuntu-latest
     environment: production
     steps:
