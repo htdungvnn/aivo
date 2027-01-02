@@ -1,5 +1,12 @@
-import { createContext, createElement, useContext, useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import {
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
 
 import {
   defaultLocale,
@@ -7,9 +14,9 @@ import {
   messages,
   type Locale,
   type Messages,
-} from './index.js';
+} from "./index.js";
 
-export const LOCALE_STORAGE_KEY = 'aivo.locale';
+export const LOCALE_STORAGE_KEY = "aivo.locale";
 
 export type LocaleContextValue = {
   locale: Locale;
@@ -21,12 +28,14 @@ export type LocaleContextValue = {
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 export type LocaleStorage = {
-  getItem: (key: string) => string | null | undefined | Promise<string | null | undefined>;
+  getItem: (
+    key: string,
+  ) => string | null | undefined | Promise<string | null | undefined>;
   setItem: (key: string, value: string) => void | Promise<void>;
 };
 
 function createBrowserStorage(): LocaleStorage | undefined {
-  if (typeof window === 'undefined') return undefined;
+  if (typeof window === "undefined") return undefined;
   try {
     return window.localStorage;
   } catch {
@@ -60,14 +69,15 @@ export function createLocaleProvider(
     const setLocale = (next: Locale) => {
       setLocaleState(next);
       const storage = getStorage();
-      if (storage) void Promise.resolve(storage.setItem(LOCALE_STORAGE_KEY, next));
+      if (storage)
+        void Promise.resolve(storage.setItem(LOCALE_STORAGE_KEY, next));
     };
 
     const value = useMemo<LocaleContextValue>(
       () => ({
         locale,
         setLocale,
-        toggleLocale: () => setLocale(locale === 'vi' ? 'en' : 'vi'),
+        toggleLocale: () => setLocale(locale === "vi" ? "en" : "vi"),
         t: messages[locale],
       }),
       [locale, getStorage],
@@ -80,7 +90,7 @@ export function createLocaleProvider(
 export function useLocale(): LocaleContextValue {
   const context = useContext(LocaleContext);
   if (!context) {
-    throw new Error('useLocale must be used within a LocaleProvider');
+    throw new Error("useLocale must be used within a LocaleProvider");
   }
   return context;
 }

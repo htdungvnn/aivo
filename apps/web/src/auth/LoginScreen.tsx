@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 
-import { formatMessage, useLocale } from '@aivo/i18n/react';
-import { policyPath, termsPath } from '@aivo/i18n/policy';
+import { formatMessage, useLocale } from "@aivo/i18n/react";
+import { policyPath, termsPath } from "@aivo/i18n/policy";
 
-import { authClient, mapAuthError } from './client.ts';
+import { authClient, mapAuthError } from "./client.ts";
 
-type LoginStep = 'email' | 'otp';
+type LoginStep = "email" | "otp";
 
 type LoginProps = {
   onSuccess: () => Promise<void> | void;
@@ -14,17 +14,34 @@ type LoginProps = {
 function GoogleIcon() {
   return (
     <svg aria-hidden="true" className="w-5 h-5" viewBox="0 0 24 24">
-      <path d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z" fill="#EA4335" />
-      <path d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z" fill="#4285F4" />
-      <path d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 12.3s.6 3.3 1.6 5.3l3.7-2.8z" fill="#FBBC05" />
-      <path d="M12 23.6c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.9 7.4 23.6 12 23.6z" fill="#34A853" />
+      <path
+        d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"
+        fill="#EA4335"
+      />
+      <path
+        d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"
+        fill="#4285F4"
+      />
+      <path
+        d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 12.3s.6 3.3 1.6 5.3l3.7-2.8z"
+        fill="#FBBC05"
+      />
+      <path
+        d="M12 23.6c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.9 7.4 23.6 12 23.6z"
+        fill="#34A853"
+      />
     </svg>
   );
 }
 
 function FacebookIcon() {
   return (
-    <svg aria-hidden="true" className="w-5 h-5" fill="#1877F2" viewBox="0 0 24 24">
+    <svg
+      aria-hidden="true"
+      className="w-5 h-5"
+      fill="#1877F2"
+      viewBox="0 0 24 24"
+    >
       <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
     </svg>
   );
@@ -32,31 +49,53 @@ function FacebookIcon() {
 
 function EmailIcon() {
   return (
-    <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="#e2e4e9" strokeWidth="1.8" viewBox="0 0 24 24">
-      <rect x="2.5" y="4.5" width="19" height="15" rx="2" stroke="currentColor" />
-      <path d="M3.5 6l8.5 6.5L20.5 6" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      aria-hidden="true"
+      className="w-5 h-5"
+      fill="none"
+      stroke="#e2e4e9"
+      strokeWidth="1.8"
+      viewBox="0 0 24 24"
+    >
+      <rect
+        x="2.5"
+        y="4.5"
+        width="19"
+        height="15"
+        rx="2"
+        stroke="currentColor"
+      />
+      <path
+        d="M3.5 6l8.5 6.5L20.5 6"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
-  state_mismatch: 'OAuth state mismatch. Please try signing in again.',
-  state_security_mismatch: 'OAuth state mismatch. Please try signing in again.',
-  state_not_found: 'OAuth state expired. Please try signing in again.',
-  access_denied: 'Sign-in was cancelled. Please try again.',
+  state_mismatch: "OAuth state mismatch. Please try signing in again.",
+  state_security_mismatch: "OAuth state mismatch. Please try signing in again.",
+  state_not_found: "OAuth state expired. Please try signing in again.",
+  access_denied: "Sign-in was cancelled. Please try again.",
 };
 
-function oauthErrorMessage(params: URLSearchParams, t: ReturnType<typeof useLocale>['t']): string | null {
-  const code = params.get('code') ?? params.get('error_code');
+function oauthErrorMessage(
+  params: URLSearchParams,
+  t: ReturnType<typeof useLocale>["t"],
+): string | null {
+  const code = params.get("code") ?? params.get("error_code");
   if (!code) return null;
   return OAUTH_ERROR_MESSAGES[code] ?? t.auth.providerUnavailable;
 }
 
 export function LoginScreen({ onSuccess }: LoginProps) {
   const { t, locale } = useLocale();
-  const [step, setStep] = useState<LoginStep>('email');
-  const [email, setEmail] = useState('');
-  const [otp, setOtp] = useState('');
+  const [step, setStep] = useState<LoginStep>("email");
+  const [email, setEmail] = useState("");
+  const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(() =>
     oauthErrorMessage(new URLSearchParams(window.location.search), t),
@@ -65,12 +104,13 @@ export function LoginScreen({ onSuccess }: LoginProps) {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.has('error')) {
-      window.history.replaceState({}, '', window.location.pathname);
+    if (params.has("error")) {
+      window.history.replaceState({}, "", window.location.pathname);
     }
   }, []);
 
-  const validateEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+  const validateEmail = (value: string) =>
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
   const sendOtp = async () => {
     const normalized = email.trim().toLowerCase();
@@ -81,16 +121,22 @@ export function LoginScreen({ onSuccess }: LoginProps) {
     setBusy(true);
     setError(null);
     try {
-      const { error: otpError } = await authClient.emailOtp.sendVerificationOtp({
-        email: normalized,
-        type: 'sign-in',
-      });
+      const { error: otpError } = await authClient.emailOtp.sendVerificationOtp(
+        {
+          email: normalized,
+          type: "sign-in",
+        },
+      );
       if (otpError) {
-        setError(mapAuthError(otpError) === 'RATE_LIMITED' ? t.auth.rateLimited : t.auth.invalidEmail);
+        setError(
+          mapAuthError(otpError) === "RATE_LIMITED"
+            ? t.auth.rateLimited
+            : t.auth.invalidEmail,
+        );
         return;
       }
       setEmail(normalized);
-      setStep('otp');
+      setStep("otp");
       setFeedback(formatMessage(t.auth.otpSent, { email: normalized }));
     } catch {
       setError(t.auth.networkUnavailable);
@@ -113,7 +159,9 @@ export function LoginScreen({ onSuccess }: LoginProps) {
       });
       if (signInError) {
         const code = mapAuthError(signInError);
-        setError(code === 'RATE_LIMITED' ? t.auth.rateLimited : t.auth.invalidOtp);
+        setError(
+          code === "RATE_LIMITED" ? t.auth.rateLimited : t.auth.invalidOtp,
+        );
         return;
       }
       await onSuccess();
@@ -124,7 +172,7 @@ export function LoginScreen({ onSuccess }: LoginProps) {
     }
   };
 
-  const socialSignIn = async (provider: 'google' | 'facebook') => {
+  const socialSignIn = async (provider: "google" | "facebook") => {
     setBusy(true);
     setError(null);
     try {
@@ -148,9 +196,16 @@ export function LoginScreen({ onSuccess }: LoginProps) {
     <div className="min-h-screen flex flex-col justify-between bg-[#111317] text-[#e2e4e9]">
       <header className="w-full px-6 md:px-12 py-6 max-w-7xl mx-auto flex justify-between items-center">
         <a href="/" className="inline-flex items-center" aria-label="AIVO">
-          <img src="/brand/aivo-lockup.svg" alt="AIVO Health Intelligence" className="h-8 w-auto object-contain" />
+          <img
+            src="/brand/aivo-lockup.svg"
+            alt="AIVO Health Intelligence"
+            className="h-8 w-auto object-contain"
+          />
         </a>
-        <a href="mailto:support@aivo.app" className="text-[14px] font-semibold text-[#b0b4ba] hover:text-white transition-colors">
+        <a
+          href="mailto:support@aivo.app"
+          className="text-[14px] font-semibold text-[#b0b4ba] hover:text-white transition-colors"
+        >
           {t.auth.support}
         </a>
       </header>
@@ -161,14 +216,16 @@ export function LoginScreen({ onSuccess }: LoginProps) {
             <h1 className="font-display text-[28px] leading-[36px] font-semibold tracking-[-0.01em] text-white mb-2">
               {t.auth.welcomeBack}
             </h1>
-            <p className="text-[16px] leading-[24px] text-[#e2bfb0]">{t.auth.signInSubtitle}</p>
+            <p className="text-[16px] leading-[24px] text-[#e2bfb0]">
+              {t.auth.signInSubtitle}
+            </p>
           </div>
 
           <div className="flex flex-col gap-3 mb-6">
             <button
               type="button"
               disabled={busy}
-              onClick={() => void socialSignIn('google')}
+              onClick={() => void socialSignIn("google")}
               className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-[#0c0e11] border border-[#333538] hover:border-[#5a4136] rounded-lg text-[14px] font-semibold text-[#e2e4e9] transition-colors disabled:opacity-60"
             >
               <GoogleIcon />
@@ -177,7 +234,7 @@ export function LoginScreen({ onSuccess }: LoginProps) {
             <button
               type="button"
               disabled={busy}
-              onClick={() => void socialSignIn('facebook')}
+              onClick={() => void socialSignIn("facebook")}
               className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-[#0c0e11] border border-[#333538] hover:border-[#5a4136] rounded-lg text-[14px] font-semibold text-[#e2e4e9] transition-colors disabled:opacity-60"
             >
               <FacebookIcon />
@@ -193,7 +250,7 @@ export function LoginScreen({ onSuccess }: LoginProps) {
             <div className="flex-grow border-t border-[#333538]" />
           </div>
 
-          {step === 'email' ? (
+          {step === "email" ? (
             <form
               className="space-y-5"
               onSubmit={(event) => {
@@ -203,7 +260,10 @@ export function LoginScreen({ onSuccess }: LoginProps) {
               noValidate
             >
               <div>
-                <label htmlFor="auth-email" className="block text-[14px] font-semibold text-white mb-2">
+                <label
+                  htmlFor="auth-email"
+                  className="block text-[14px] font-semibold text-white mb-2"
+                >
                   {t.auth.emailAddress}
                 </label>
                 <input
@@ -239,7 +299,10 @@ export function LoginScreen({ onSuccess }: LoginProps) {
               noValidate
             >
               <div>
-                <label htmlFor="auth-otp" className="block text-[14px] font-semibold text-white mb-2">
+                <label
+                  htmlFor="auth-otp"
+                  className="block text-[14px] font-semibold text-white mb-2"
+                >
                   {t.auth.enterOtp}
                 </label>
                 <input
@@ -251,7 +314,7 @@ export function LoginScreen({ onSuccess }: LoginProps) {
                   required
                   value={otp}
                   onChange={(event) => {
-                    setOtp(event.target.value.replace(/\D/g, ''));
+                    setOtp(event.target.value.replace(/\D/g, ""));
                     setError(null);
                   }}
                   placeholder="000000"
@@ -269,8 +332,8 @@ export function LoginScreen({ onSuccess }: LoginProps) {
                 type="button"
                 disabled={busy}
                 onClick={() => {
-                  setStep('email');
-                  setOtp('');
+                  setStep("email");
+                  setOtp("");
                   setError(null);
                 }}
                 className="text-[14px] font-semibold text-[#ffb693] hover:text-white transition-colors"
@@ -282,7 +345,9 @@ export function LoginScreen({ onSuccess }: LoginProps) {
 
           {feedback && (
             <div className="mt-5 p-4 rounded-lg bg-[#1e2023] border border-[#333538] border-l-4 border-l-[#ff6b00]">
-              <p className="text-[14px] leading-[20px] text-white">{feedback}</p>
+              <p className="text-[14px] leading-[20px] text-white">
+                {feedback}
+              </p>
             </div>
           )}
           {error && (
@@ -292,7 +357,10 @@ export function LoginScreen({ onSuccess }: LoginProps) {
           )}
 
           <p className="mt-6 text-center text-[14px] text-[#a98a7d] leading-relaxed">
-            {formatMessage(t.auth.legal, { terms: t.auth.terms, privacy: t.auth.privacy })}
+            {formatMessage(t.auth.legal, {
+              terms: t.auth.terms,
+              privacy: t.auth.privacy,
+            })}
           </p>
         </div>
       </main>
@@ -300,9 +368,15 @@ export function LoginScreen({ onSuccess }: LoginProps) {
       <footer className="w-full px-6 md:px-12 py-6 max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-[14px] text-[#e2bfb0]">
         <p>© 2025 AIVO Health Intelligence. All rights reserved.</p>
         <div className="flex items-center gap-6">
-          <a href={policyPath(locale)} className="hover:text-white">{t.auth.privacy}</a>
-          <a href={termsPath(locale)} className="hover:text-white">{t.auth.terms}</a>
-          <a href="#support" className="hover:text-white">{t.auth.support}</a>
+          <a href={policyPath(locale)} className="hover:text-white">
+            {t.auth.privacy}
+          </a>
+          <a href={termsPath(locale)} className="hover:text-white">
+            {t.auth.terms}
+          </a>
+          <a href="#support" className="hover:text-white">
+            {t.auth.support}
+          </a>
         </div>
       </footer>
     </div>

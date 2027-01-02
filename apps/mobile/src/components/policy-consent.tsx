@@ -1,10 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from "react";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
-import { useLocale } from '@aivo/i18n/react';
+import { useLocale } from "@aivo/i18n/react";
 
-import { clearSessionToken, getStoredSessionToken } from '@/auth/client';
-import { getPolicyConsent, hasAcceptedPolicy, storePolicyConsent } from '@/hooks/policy-consent';
+import { clearSessionToken, getStoredSessionToken } from "@/auth/client";
+import {
+  getPolicyConsent,
+  hasAcceptedPolicy,
+  storePolicyConsent,
+} from "@/hooks/policy-consent";
 
 type PolicyConsentProps = {
   onAccepted: () => void;
@@ -18,11 +29,13 @@ export function usePolicyConsent() {
 
   useEffect(() => {
     let active = true;
-    void Promise.all([getStoredSessionToken(), getPolicyConsent()]).then(([token, consent]) => {
-      if (!active) return;
-      setNeedsConsent(Boolean(token) && !hasAcceptedPolicy(consent));
-      setChecking(false);
-    });
+    void Promise.all([getStoredSessionToken(), getPolicyConsent()]).then(
+      ([token, consent]) => {
+        if (!active) return;
+        setNeedsConsent(Boolean(token) && !hasAcceptedPolicy(consent));
+        setChecking(false);
+      },
+    );
     return () => {
       active = false;
     };
@@ -58,7 +71,12 @@ export function PolicyConsentModal({
   const { t } = useLocale();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onDecline}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onDecline}
+    >
       <View style={styles.backdrop}>
         <View style={styles.card} accessibilityRole="alert">
           <ScrollView contentContainerStyle={styles.scroll}>
@@ -68,11 +86,23 @@ export function PolicyConsentModal({
             <Text style={styles.notice}>{t.auth.policyNotice}</Text>
           </ScrollView>
           <View style={styles.actions}>
-            <Pressable style={styles.secondary} onPress={onDecline} accessibilityRole="button">
-              <Text style={styles.secondaryLabel}>{t.auth.policyConsentDecline}</Text>
+            <Pressable
+              style={styles.secondary}
+              onPress={onDecline}
+              accessibilityRole="button"
+            >
+              <Text style={styles.secondaryLabel}>
+                {t.auth.policyConsentDecline}
+              </Text>
             </Pressable>
-            <Pressable style={styles.primary} onPress={onAccept} accessibilityRole="button">
-              <Text style={styles.primaryLabel}>{t.auth.policyConsentAgree}</Text>
+            <Pressable
+              style={styles.primary}
+              onPress={onAccept}
+              accessibilityRole="button"
+            >
+              <Text style={styles.primaryLabel}>
+                {t.auth.policyConsentAgree}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -84,18 +114,18 @@ export function PolicyConsentModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.75)",
+    alignItems: "center",
+    justifyContent: "center",
     padding: 24,
   },
   card: {
-    width: '100%',
+    width: "100%",
     maxWidth: 440,
-    maxHeight: '80%',
-    backgroundColor: '#1a1c1f',
+    maxHeight: "80%",
+    backgroundColor: "#1a1c1f",
     borderWidth: 1,
-    borderColor: '#333538',
+    borderColor: "#333538",
     borderRadius: 12,
     padding: 24,
   },
@@ -104,26 +134,26 @@ const styles = StyleSheet.create({
   },
   draft: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#ffb693',
+    fontWeight: "700",
+    color: "#ffb693",
   },
   title: {
     fontSize: 22,
-    fontWeight: '700',
-    color: '#ffffff',
+    fontWeight: "700",
+    color: "#ffffff",
   },
   body: {
     fontSize: 15,
     lineHeight: 22,
-    color: '#e2e4e9',
+    color: "#e2e4e9",
   },
   notice: {
     fontSize: 13,
     lineHeight: 19,
-    color: '#a98a7d',
+    color: "#a98a7d",
   },
   actions: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginTop: 20,
   },
@@ -132,26 +162,26 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#333538',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: "#333538",
+    alignItems: "center",
+    justifyContent: "center",
   },
   secondaryLabel: {
-    color: '#e2e4e9',
+    color: "#e2e4e9",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   primary: {
     flex: 1,
     height: 48,
     borderRadius: 8,
-    backgroundColor: '#ff6b00',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#ff6b00",
+    alignItems: "center",
+    justifyContent: "center",
   },
   primaryLabel: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });

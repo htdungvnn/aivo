@@ -1,7 +1,7 @@
-import type { PublicUser } from '@aivo/contracts';
-import { useLocale } from '@aivo/i18n/react';
+import type { PublicUser } from "@aivo/contracts";
+import { useLocale } from "@aivo/i18n/react";
 
-import { CommonLayout } from './CommonLayout.tsx';
+import { CommonLayout } from "./CommonLayout.tsx";
 
 export function SignedInEmptyPage({
   user,

@@ -1,14 +1,20 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
-import { useLocale } from '@aivo/i18n/react';
+import { useLocale } from "@aivo/i18n/react";
 
-import { signOut } from '@/auth/client';
-import { CommonLayout } from '@/components/common-layout/CommonLayout';
+import { signOut } from "@/auth/client";
+import { CommonLayout } from "@/components/common-layout/CommonLayout";
 
 export function SignedInEmptyPage({ onExit }: { onExit: () => void }) {
   const { t } = useLocale();
-  const [activeTab, setActiveTab] = useState<'home' | 'settings'>('home');
+  const [activeTab, setActiveTab] = useState<"home" | "settings">("home");
   const [exiting, setExiting] = useState(false);
 
   const handleExit = useCallback(() => {
@@ -19,34 +25,39 @@ export function SignedInEmptyPage({ onExit }: { onExit: () => void }) {
     });
   }, [onExit]);
 
-  const dateLabel = new Intl.DateTimeFormat(t.languageLabel === 'Tiếng Việt' ? 'vi-VN' : 'en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  })
+  const dateLabel = new Intl.DateTimeFormat(
+    t.languageLabel === "Tiếng Việt" ? "vi-VN" : "en-US",
+    {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+    },
+  )
     .format(new Date())
     .toUpperCase();
 
   return (
     <CommonLayout
-      title={activeTab === 'settings' ? t.nav.settings : t.nav.home}
+      title={activeTab === "settings" ? t.nav.settings : t.nav.home}
       dateLabel={dateLabel}
       notificationDot
       activeTab={activeTab}
       onTabPress={(tab) => {
-        if (tab === 'settings') {
-          setActiveTab('settings');
+        if (tab === "settings") {
+          setActiveTab("settings");
         } else {
-          setActiveTab('home');
+          setActiveTab("home");
         }
-      }}>
+      }}
+    >
       <View style={styles.contentBox}>
         <Text style={styles.placeholder}>Common Layout — Content Area</Text>
         <TouchableOpacity
           style={styles.exitButton}
           disabled={exiting}
           onPress={handleExit}
-          accessibilityRole="button">
+          accessibilityRole="button"
+        >
           {exiting ? (
             <ActivityIndicator color="#ffffff" />
           ) : (
@@ -63,30 +74,30 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 320,
     borderWidth: 1,
-    borderColor: '#5a4136',
+    borderColor: "#5a4136",
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     gap: 24,
     padding: 24,
   },
   placeholder: {
-    color: '#e2bfb0',
+    color: "#e2bfb0",
     fontSize: 14,
-    textAlign: 'center',
+    textAlign: "center",
   },
   exitButton: {
     height: 48,
     minWidth: 140,
     paddingHorizontal: 28,
     borderRadius: 24,
-    backgroundColor: '#ff6b00',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#ff6b00",
+    alignItems: "center",
+    justifyContent: "center",
   },
   exitLabel: {
-    color: '#ffffff',
+    color: "#ffffff",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
 });
