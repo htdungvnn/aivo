@@ -12,24 +12,26 @@ on:
         type: boolean
         default: true
       apply_migrations:
-        description: Apply D1 migrations before deploying API
+        description: Apply D1 migrations (only when migrations changed)
         type: boolean
-        default: true
+        default: false
+      force_deploy_all:
+        description: Force deploy API + Web + D1 migrations regardless of changed paths
+        type: boolean
+        default: false
 
 concurrency:
   group: cd-${{ github.ref }}
   cancel-in-progress: false
-
-permissions:
-  contents: read
 
 jobs:
   detect-changes:
     name: Detect changed projects
     runs-on: ubuntu-latest
     outputs:
-      api: ${{ steps.changes.outputs.api }}
-      web: ${{ steps.changes.outputs.web }}
+      api: ${{ steps.filter.outputs.api }}
+      api-d1: ${{ steps.filter.outputs.api-d1 }}
+      web: ${{ steps.filter.outputs.web }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -37,33 +39,44 @@ jobs:
           fetch-depth: 0
 
       - name: Find last successful CD commit
-        id: changes
+        id: base
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          BASE=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?workflow=CD&status=success&per_page=5" \
-            --jq '[.workflow_runs[] | select(.event != "workflow_dispatch") | .head_sha] | first // ""')
+          BASE=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?workflow=CD&status=success&per_page=20" \
+            --jq '[.workflow_runs[] | select(.head_sha != "" and .head_sha != null) | .head_sha] | first // ""')
           if [ -z "$BASE" ]; then
             BASE=$(git rev-parse HEAD~1)
           fi
           echo "Base commit: $BASE"
-          CHANGED=$(git diff --name-only "$BASE" HEAD)
-          echo "$CHANGED"
-          if echo "$CHANGED" | grep -Eq '^(apps/api/|packages/|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.github/workflows/cd\.yml)'; then
-            echo "api=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "api=false" >> "$GITHUB_OUTPUT"
-          fi
-          if echo "$CHANGED" | grep -Eq '^(apps/web/|packages/|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.github/workflows/cd\.yml)'; then
-            echo "web=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "web=false" >> "$GITHUB_OUTPUT"
-          fi
+          echo "sha=$BASE" >> "$GITHUB_OUTPUT"
 
-  deploy-api:
-    name: Migrate D1 and deploy API to Cloudflare Workers
+      - name: Detect changed paths since last successful CD run
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        id: filter
+        with:
+          base: ${{ steps.base.outputs.sha }}
+          list-files: json
+          filters: |-
+            api:
+              - 'apps/api/**'
+              - 'packages/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/cd.yml'
+            api-d1:
+              - 'apps/api/migrations/**'
+            web:
+              - 'apps/web/**'
+              - 'packages/**'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - '.github/workflows/cd.yml'
+
+  migrate-d1:
+    name: Apply D1 migrations
     needs: detect-changes
-    if: needs.detect-changes.outputs.api == 'true' && inputs.deploy_api
+    if: (inputs.apply_migrations || inputs.force_deploy_all) && (needs.detect-changes.outputs.api-d1 == 'true' || inputs.force_deploy_all)
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -71,7 +84,36 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Apply D1 migrations
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: cf d1 migrations apply fe3a97ad-89ac-4edf-8515-83d641e1a776
+
+  deploy-api:
+    name: Deploy API to Cloudflare Workers
+    needs: detect-changes
+    if: inputs.deploy_api && (needs.detect-changes.outputs.api == 'true' || inputs.force_deploy_all)
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -89,14 +131,6 @@ jobs:
           pnpm test
           pnpm build
 
-      - if: inputs.apply_migrations
-        name: Apply D1 migrations
-        working-directory: apps/api
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: cf d1 migrations apply fe3a97ad-89ac-4edf-8515-83d641e1a776
-
       - name: Deploy API
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -106,7 +140,7 @@ jobs:
   deploy-web:
     name: Deploy Web to Cloudflare Workers
     needs: detect-changes
-    if: needs.detect-changes.outputs.web == 'true' && inputs.deploy_web
+    if: inputs.deploy_web && (needs.detect-changes.outputs.web == 'true' || inputs.force_deploy_all)
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -114,7 +148,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
       - name: Setup Node
         uses: actions/setup-node@v7
