@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
 import { formatMessage, useLocale } from '@aivo/i18n/react';
@@ -16,6 +16,30 @@ import {
 WebBrowser.maybeCompleteAuthSession();
 
 type LoginStep = 'email' | 'otp';
+
+function GoogleIcon() {
+  return (
+    <View style={styles.iconBadge}>
+      <Text style={[styles.iconText, styles.googleText]}>G</Text>
+    </View>
+  );
+}
+
+function FacebookIcon() {
+  return (
+    <View style={styles.iconBadge}>
+      <Text style={[styles.iconText, styles.facebookText]}>f</Text>
+    </View>
+  );
+}
+
+function EmailIcon() {
+  return (
+    <View style={styles.iconBadge}>
+      <Text style={[styles.iconText, styles.emailText]}>@</Text>
+    </View>
+  );
+}
 
 export function LoginScreen({ onAuthenticated }: { onAuthenticated: (result: Extract<AuthResult, { status: 'signed-in' }>) => void }) {
   const { t } = useLocale();
@@ -101,6 +125,7 @@ export function LoginScreen({ onAuthenticated }: { onAuthenticated: (result: Ext
             disabled={busy}
             onPress={() => void handleSocial('google')}
           >
+            <GoogleIcon />
             <Text style={styles.socialLabel}>{t.auth.continueWithGoogle}</Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -108,6 +133,7 @@ export function LoginScreen({ onAuthenticated }: { onAuthenticated: (result: Ext
             disabled={busy}
             onPress={() => void handleSocial('facebook')}
           >
+            <FacebookIcon />
             <Text style={styles.socialLabel}>{t.auth.continueWithFacebook}</Text>
           </TouchableOpacity>
         </View>
@@ -140,7 +166,14 @@ export function LoginScreen({ onAuthenticated }: { onAuthenticated: (result: Ext
               disabled={busy}
               onPress={() => void handleSendOtp()}
             >
-              {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryLabel}>{t.auth.sendOtp}</Text>}
+              {busy ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <View style={styles.primaryButtonContent}>
+                  <EmailIcon />
+                  <Text style={styles.primaryLabel}>{t.auth.sendOtp}</Text>
+                </View>
+              )}
             </TouchableOpacity>
           </View>
         ) : (
@@ -248,9 +281,31 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1c1f',
     borderWidth: 1,
     borderColor: '#333538',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 12,
     paddingHorizontal: 20,
+  },
+  iconBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconText: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  googleText: {
+    color: '#4285F4',
+  },
+  facebookText: {
+    color: '#1877F2',
+  },
+  emailText: {
+    color: '#ffffff',
   },
   socialLabel: {
     fontSize: 14,
@@ -302,6 +357,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
+  },
+  primaryButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   primaryLabel: {
     fontSize: 14,
