@@ -57,6 +57,29 @@ export const LOCAL_WEB_ORIGIN = 'http://localhost:5188';
 export const PROD_API_ORIGIN = 'https://api.aivo.website';
 export const PROD_WEB_ORIGIN = 'https://aivo.website';
 export const MOBILE_CALLBACK_ORIGIN = 'aivo://';
+export const OAUTH_ERROR_URL = '/?error=oauth_failed';
+
+/**
+ * Facebook Graph `/me` does not return `email_verified` by default, so Better Auth
+ * marks the email unverified and blocks sign-in with `EMAIL_NOT_VERIFIED`. Facebook
+ * only returns an `email` field after the user grants the `email` permission, which
+ * is confirmed control of that address; an explicit `false` claim still stays unverified.
+ */
+function mapFacebookProfileToUser(profile: {
+  email?: string;
+  email_verified?: boolean;
+  // Facebook Limited Login returns a verified email in the `sub`-based profile too.
+  emailVerified?: boolean;
+}): { emailVerified: boolean } {
+  return {
+    emailVerified:
+      profile.email_verified ?? profile.emailVerified ?? Boolean(profile.email?.trim()),
+  };
+}
+
+export const facebookOAuthOptions = {
+  mapProfileToUser: mapFacebookProfileToUser,
+};
 
 function originFrom(url: string | undefined): string | undefined {
   if (!url) return undefined;
@@ -104,6 +127,7 @@ export function createAuthOptions(runtime: AuthRuntime): BetterAuthOptions {
     socialProviders.facebook = {
       clientId: env.FACEBOOK_CLIENT_ID,
       clientSecret: env.FACEBOOK_CLIENT_SECRET,
+      ...facebookOAuthOptions,
     };
   }
 
@@ -115,6 +139,16 @@ export function createAuthOptions(runtime: AuthRuntime): BetterAuthOptions {
     secret,
     baseURL,
     trustedOrigins,
+    onAPIError: {
+      errorURL: OAUTH_ERROR_URL,
+      onError(error) {
+        // Avoid logging raw OAuth state, tokens, or query parameters.
+        const message = error instanceof Error
+          ? error.message.split(/[?&=:]/)[0]?.trim().slice(0, 120) ?? 'unknown'
+          : 'unknown';
+        console.error('[auth] oauth_error', message || 'unknown');
+      },
+    },
     emailVerification: {
       sendOnSignUp: false,
       autoSignInAfterVerification: false,

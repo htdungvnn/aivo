@@ -152,6 +152,17 @@ export function getOAuthRedirectUrl(): string {
   return Linking.createURL('/auth/callback');
 }
 
+const MOBILE_CALLBACK_SCHEME = `${getOAuthRedirectUrl().split('://')[0]}://`;
+
+export function parseSocialCallback(parsed: Linking.ParsedURL): AuthResult {
+  const errorCode =
+    parsed.queryParams?.error ??
+    parsed.queryParams?.error_code ??
+    parsed.queryParams?.code;
+  if (errorCode) return { status: 'error', code: 'INVALID_CREDENTIALS' };
+  return { status: 'signed-out' };
+}
+
 export async function signInWithSocial(provider: 'google' | 'facebook'): Promise<AuthResult> {
   const redirectUrl = getOAuthRedirectUrl();
   try {
@@ -169,11 +180,11 @@ export async function signInWithSocial(provider: 'google' | 'facebook'): Promise
     if (!url) return { status: 'error', code: 'PROVIDER_UNAVAILABLE' };
 
     const result = await WebBrowser.openAuthSessionAsync(url, redirectUrl);
-    if (result.type !== 'success') return { status: 'signed-out' };
-    const parsed = Linking.parse(result.url);
-    if (parsed.queryParams?.error || parsed.queryParams?.error_code) {
+    if (result.type !== 'success' || !result.url.startsWith(MOBILE_CALLBACK_SCHEME)) {
       return { status: 'error', code: 'INVALID_CREDENTIALS' };
     }
+    const callback = parseSocialCallback(Linking.parse(result.url));
+    if (callback.status !== 'signed-in') return callback;
     const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
       credentials: 'include',
     });
