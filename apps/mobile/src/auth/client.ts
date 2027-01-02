@@ -153,6 +153,7 @@ export function getOAuthRedirectUrl(): string {
 }
 
 const MOBILE_CALLBACK_SCHEME = `${getOAuthRedirectUrl().split('://')[0]}://`;
+export const MOBILE_CALLBACK_URL = `${MOBILE_CALLBACK_SCHEME}auth/callback`;
 
 export function parseSocialCallback(parsed: Linking.ParsedURL): AuthResult {
   const errorCode =
@@ -166,9 +167,16 @@ export function parseSocialCallback(parsed: Linking.ParsedURL): AuthResult {
 export async function signInWithSocial(provider: 'google' | 'facebook'): Promise<AuthResult> {
   const redirectUrl = getOAuthRedirectUrl();
   try {
+    // errorCallbackURL ensures Better Auth sends OAuth failures back to the app
+    // scheme instead of rendering its built-in HTML error page.
     const startRes = await request('/api/auth/sign-in/social', {
       method: 'POST',
-      body: JSON.stringify({ provider, callbackURL: redirectUrl, disableRedirect: true }),
+      body: JSON.stringify({
+        provider,
+        callbackURL: redirectUrl,
+        errorCallbackURL: redirectUrl,
+        disableRedirect: true,
+      }),
     });
     if (!startRes.ok) {
       return {
