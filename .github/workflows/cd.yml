@@ -27,6 +27,8 @@ concurrency:
 jobs:
   plan-deployment:
     name: Resolve deploy targets
+    needs: detect-changes
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.plan.outputs.api }}
