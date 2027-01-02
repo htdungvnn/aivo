@@ -57,7 +57,7 @@ export const LOCAL_WEB_ORIGIN = 'http://localhost:5188';
 export const PROD_API_ORIGIN = 'https://api.aivo.website';
 export const PROD_WEB_ORIGIN = 'https://aivo.website';
 export const MOBILE_CALLBACK_ORIGIN = 'aivo://';
-export const OAUTH_ERROR_URL = `${PROD_WEB_ORIGIN}/?error=oauth_failed`;
+export const OAUTH_ERROR_URL = '/?error=oauth_failed';
 
 /**
  * Facebook Graph `/me` does not return `email_verified` by default, so Better Auth

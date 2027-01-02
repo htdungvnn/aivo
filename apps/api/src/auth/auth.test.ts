@@ -62,7 +62,7 @@ describe('OAuth error redirect configuration', () => {
   it('redirects unrecoverable OAuth errors to the web login screen instead of the API error page', () => {
     const options = createAuthOptions(runtime);
     expect(options.onAPIError?.errorURL).toBe(OAUTH_ERROR_URL);
-    expect(OAUTH_ERROR_URL).toBe('https://aivo.website/?error=oauth_failed');
+    expect(OAUTH_ERROR_URL).toBe('/?error=oauth_failed');
     expect(defaultTrustedOrigins(runtime.env)).toContain('aivo://');
   });
 
