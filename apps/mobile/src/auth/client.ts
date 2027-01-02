@@ -198,8 +198,11 @@ export async function signInWithSocial(
 ): Promise<AuthResult> {
   const redirectUrl = getOAuthRedirectUrl();
   try {
-    // errorCallbackURL ensures Better Auth sends OAuth failures back to the app
-    // scheme instead of rendering its built-in HTML error page.
+    // Better Auth POST /sign-in/social sets `__Secure-better-auth.state` on
+    // the API origin and returns the provider authorization URL. Seed that
+    // cookie inside the ephemeral auth browser via a same-origin API endpoint
+    // before redirecting to Google/Facebook, then let the OAuth callback
+    // redirect straight back to `aivo://auth/callback`.
     const startRes = await request("/api/auth/sign-in/social", {
       method: "POST",
       body: JSON.stringify({
@@ -220,9 +223,31 @@ export async function signInWithSocial(
     }
     const { url } = (await startRes.json()) as { url?: string };
     if (!url) return { status: "error", code: "PROVIDER_UNAVAILABLE" };
-
-    const result = await WebBrowser.openAuthSessionAsync(url, redirectUrl, {
-      preferEphemeralSession: true,
+    console.info("[aivo-auth] social_start", {
+      provider,
+      api: API_BASE_URL,
+      callbackURL: redirectUrl,
+      hasAuthorizeUrl: Boolean(url),
+    });
+    const setCookie = startRes.headers.get("set-cookie") ?? "";
+    const stateCookieMatch = /(?:^|,)\s*((?:__Secure-|__Host-)?better-auth\.state)=([^;,]+)/.exec(
+      setCookie,
+    );
+    if (!stateCookieMatch) return { status: "error", code: "INTERNAL_ERROR" };
+    const [, stateCookieName, stateCookieValue] = stateCookieMatch;
+    const secure = /;\s*Secure(?:;|$)/i.test(setCookie);
+    const bootstrapForm = `<!doctype html><html><body><form id="start" method="POST" action="${API_BASE_URL}/api/v1/auth/oauth-start"><input type="hidden" name="state" value="${stateCookieName}=${decodeURIComponent(stateCookieValue)}"><input type="hidden" name="secure" value="${secure ? "1" : "0"}"><input type="hidden" name="redirect" value="${url}"></form><script>document.getElementById("start").submit()</script></body></html>`;
+    const bootstrapUrl = `data:text/html;charset=utf-8,${encodeURIComponent(bootstrapForm)}`;
+    const result = await WebBrowser.openAuthSessionAsync(
+      bootstrapUrl,
+      redirectUrl,
+      { preferEphemeralSession: true },
+    );
+    console.info("[aivo-auth] social_browser_result", {
+      provider,
+      type: result.type,
+      url: "url" in result ? result.url?.split("?")[0] : undefined,
+      error: "error" in result ? result.error : undefined,
     });
     if (
       result.type !== "success" ||
@@ -231,6 +256,11 @@ export async function signInWithSocial(
       return { status: "error", code: "INVALID_CREDENTIALS" };
     }
     const callback = parseSocialCallback(Linking.parse(result.url));
+    console.info("[aivo-auth] social_callback", {
+      provider,
+      status: callback.status,
+      error: callback.status === "error" ? callback.code : undefined,
+    });
     if (callback.status !== "signed-in") return callback;
     // RN fetch does not expose Set-Cookie. After the OAuth callback sets a
     // session cookie on the API origin, call get-session (with credentials)

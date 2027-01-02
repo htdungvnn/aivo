@@ -137,6 +137,34 @@ export function createApp(options?: {
     return createAuth(runtime).handler(c.req.raw);
   });
 
+  // Mobile OAuth bootstrap: the native auth browser starts from a `data:` form
+  // POST (Origin: null), so it cannot write Better Auth's state cookie on the
+  // API origin directly. The client passes the state cookie obtained from
+  // `/api/auth/sign-in/social`; we set it on the API origin's Set-Cookie header
+  // and redirect to the provider authorization URL in the same response.
+  app.post("/api/v1/auth/oauth-start", async (c) => {
+    const body = await c.req
+      .parseBody()
+      .catch(() => ({} as Record<string, string | File>));
+    const state = body.state;
+    const redirect = body.redirect;
+    if (typeof state !== "string" || typeof redirect !== "string") {
+      return c.json(authErrorResponse("VALIDATION_ERROR"), 400);
+    }
+    const match = /^((?:__Secure-|__Host-)?better-auth\.state)=([^;]+)$/.exec(state);
+    if (!match || !URL.canParse(redirect)) {
+      return c.json(authErrorResponse("VALIDATION_ERROR"), 400);
+    }
+    const [, name, value] = match;
+    const secure = body.secure === "1";
+    const response = c.redirect(redirect, 302);
+    response.headers.append(
+      "Set-Cookie",
+      `${name}=${value}; Max-Age=300; Path=/; ${secure ? "Secure; " : ""}SameSite=Lax`,
+    );
+    return response;
+  });
+
   app.get("/api/v1/auth/providers", (c) => {
     const env = options?.env ?? c.env;
     const response: AuthProvidersResponse = {

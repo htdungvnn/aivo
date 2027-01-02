@@ -59,6 +59,40 @@ describe("API routes", () => {
   });
 });
 
+describe("mobile OAuth bootstrap", () => {
+  it("sets the Better Auth state cookie on the API origin and redirects to the provider", async () => {
+    const redirect = "https://accounts.google.com/o/oauth2/v2/auth?state=abc";
+    const body = new URLSearchParams({
+      state: "__Secure-better-auth.state=abc.def%2Fghi%3D",
+      secure: "1",
+      redirect,
+    });
+    const res = await createApp({ env: baseEnv() }).request("/api/v1/auth/oauth-start", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(redirect);
+    expect(res.headers.get("set-cookie")).toContain(
+      "__Secure-better-auth.state=abc.def%2Fghi%3D",
+    );
+    expect(res.headers.get("set-cookie")).toContain("Secure");
+  });
+
+  it("rejects invalid state cookies or redirect URLs", async () => {
+    const res = await createApp({ env: baseEnv() }).request("/api/v1/auth/oauth-start", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        state: "evil=1",
+        redirect: "https://accounts.google.com/o/oauth2/v2/auth",
+      }).toString(),
+    });
+    expect(res.status).toBe(400);
+  });
+});
+
 describe("auth configuration", () => {
   it("uses a 30-day session lifetime with updateAge disabled", () => {
     expect(SESSION_LIFETIME_SECONDS).toBe(60 * 60 * 24 * 30);

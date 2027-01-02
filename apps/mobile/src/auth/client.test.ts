@@ -47,53 +47,54 @@ describe("mobile OAuth callback", () => {
     expect(MOBILE_CALLBACK_URL).toBe("aivo://auth/callback");
   });
 
-  it("requests an ephemeral browser session so OAuth cookies are not shared with Safari", async () => {
+  it("bootstraps the OAuth state cookie in an ephemeral browser session", async () => {
+    const stateCookie =
+      "__Secure-better-auth.state=abc.def%2Fghi%3D; Max-Age=300; Path=/; HttpOnly; Secure; SameSite=Lax";
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          url: "https://api.aivo.website/api/auth/sign-in/social",
+          url: "https://accounts.google.com/o/oauth2/v2/auth?state=abc",
         }),
         {
           status: 200,
-          headers: { "content-type": "application/json" },
+          headers: {
+            "content-type": "application/json",
+            "set-cookie": stateCookie,
+          },
         },
       ),
     );
     openAuthSessionAsync.mockResolvedValueOnce({
       type: "dismiss",
     } as WebBrowser.WebBrowserAuthSessionResult);
-    await signInWithSocial("google");
-    expect(openAuthSessionAsync).toHaveBeenCalledWith(
-      "https://api.aivo.website/api/auth/sign-in/social",
-      "aivo://auth/callback",
-      { preferEphemeralSession: true },
-    );
-    fetchMock.mockRestore();
-  });
-
-  it("requests a mobile error callback URL so failures return to the app", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          url: "https://api.aivo.website/api/auth/sign-in/social",
-        }),
-        {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        },
-      ),
-    );
-    openAuthSessionAsync.mockResolvedValueOnce({
-      type: "dismiss",
-    } as WebBrowser.WebBrowserAuthSessionResult);
-    await signInWithSocial("google");
+    const result = await signInWithSocial("google");
+    expect(result).toEqual({ status: "error", code: "INVALID_CREDENTIALS" });
     const [, init] = fetchMock.mock.calls[0] ?? [];
     expect(JSON.parse(String(init?.body))).toMatchObject({
       provider: "google",
-      callbackURL: "aivo://auth/callback",
+      callbackURL: MOBILE_CALLBACK_URL,
       errorCallbackURL: MOBILE_CALLBACK_URL,
       disableRedirect: true,
     });
+    expect(openAuthSessionAsync).toHaveBeenCalledWith(
+      expect.stringContaining("data:text/html;charset=utf-8,"),
+      MOBILE_CALLBACK_URL,
+      { preferEphemeralSession: true },
+    );
+    const [bootstrapUrl] = openAuthSessionAsync.mock.calls[0] ?? [];
+    const html = decodeURIComponent(
+      String(bootstrapUrl).replace("data:text/html;charset=utf-8,", ""),
+    );
+    expect(html).toContain(
+      `action="${API_BASE_URL}/api/v1/auth/oauth-start"`,
+    );
+    expect(html).toContain(
+      'name="state" value="__Secure-better-auth.state=abc.def/ghi="',
+    );
+    expect(html).toContain('name="secure" value="1"');
+    expect(html).toContain(
+      'name="redirect" value="https://accounts.google.com/o/oauth2/v2/auth?state=abc"',
+    );
     fetchMock.mockRestore();
   });
 
@@ -146,7 +147,11 @@ describe("mobile OAuth callback", () => {
             }),
             {
               status: 200,
-              headers: { "content-type": "application/json" },
+              headers: {
+                "content-type": "application/json",
+                "set-cookie":
+                  "__Secure-better-auth.state=abc.def; Max-Age=300; Path=/; Secure; SameSite=Lax",
+              },
             },
           );
         }

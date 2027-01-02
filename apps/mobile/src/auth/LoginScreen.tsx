@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   headline: {
-    fontFamily: "Manrope",
+    fontFamily: "System",
     fontSize: 28,
     lineHeight: 34,
     fontWeight: "700",
@@ -404,7 +404,10 @@ const styles = StyleSheet.create({
     borderColor: "#333538",
     paddingHorizontal: 16,
     color: "#e2e4e9",
+    fontFamily: "System",
     fontSize: 16,
+    letterSpacing: 0,
+    textAlignVertical: "center",
   },
   otpInput: {
     letterSpacing: 8,
