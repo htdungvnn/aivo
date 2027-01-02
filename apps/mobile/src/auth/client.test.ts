@@ -45,6 +45,23 @@ describe('mobile OAuth callback', () => {
     expect(MOBILE_CALLBACK_URL).toBe('aivo://auth/callback');
   });
 
+  it('requests an ephemeral browser session so OAuth cookies are not shared with Safari', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(JSON.stringify({ url: 'https://api.aivo.website/api/auth/sign-in/social' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    openAuthSessionAsync.mockResolvedValueOnce({ type: 'dismiss' } as WebBrowser.WebBrowserAuthSessionResult);
+    await signInWithSocial('google');
+    expect(openAuthSessionAsync).toHaveBeenCalledWith(
+      'https://api.aivo.website/api/auth/sign-in/social',
+      'aivo://auth/callback',
+      { preferEphemeralSession: true },
+    );
+    fetchMock.mockRestore();
+  });
+
   it('requests a mobile error callback URL so failures return to the app', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(JSON.stringify({ url: 'https://api.aivo.website/api/auth/sign-in/social' }), {
