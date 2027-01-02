@@ -184,7 +184,7 @@ describe('structured request logging', () => {
     expect(logs).toHaveLength(1);
     const entry = logs[0];
     expect(entry).toMatchObject({
-      ts: expect.any(String),
+      ts: '15/11/2023 05:13:20',
       level: 'info',
       reqId: 'req-123',
       cfRay: 'ray-abc',

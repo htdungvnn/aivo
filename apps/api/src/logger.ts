@@ -4,6 +4,22 @@ const REQUEST_ID_HEADER = 'x-request-id';
 const CF_RAY_HEADER = 'cf-ray';
 const SLOW_REQUEST_MS = 1000;
 const PROD_SAMPLE_RATE = 0.05;
+const VN_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+
+function formatVnTimestamp(nowMs: number): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: VN_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date(nowMs));
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}:${get('second')}`;
+}
 
 type LogLevel = 'info' | 'warn' | 'error';
 
@@ -110,7 +126,7 @@ export function requestLogger(
   const requests = new WeakMap<Request, RequestMeta>();
 
   const emit = (level: LogLevel, fields: LogFields) => {
-    sinks[level](JSON.stringify({ ts: new Date().toISOString(), level, ...fields }));
+    sinks[level](JSON.stringify({ ts: formatVnTimestamp(now()), level, ...fields }));
   };
 
   const fields = (meta: RequestMeta, status: number): LogFields => ({
