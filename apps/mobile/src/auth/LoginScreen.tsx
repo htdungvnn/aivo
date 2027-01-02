@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
 import { formatMessage, useLocale } from '@aivo/i18n/react';
@@ -109,7 +109,8 @@ export function LoginScreen({ onAuthenticated }: { onAuthenticated: (result: Ext
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.content}>
         <View style={styles.brandBlock}>
           <View style={styles.logoFrame}>
@@ -219,15 +220,20 @@ export function LoginScreen({ onAuthenticated }: { onAuthenticated: (result: Ext
         {formatMessage(t.auth.legal, { terms: t.auth.terms, privacy: t.auth.privacy })}
       </Text>
     </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#111317',
+  },
   container: {
     flexGrow: 1,
     backgroundColor: '#111317',
     paddingHorizontal: 24,
-    paddingTop: 56,
+    paddingTop: 24,
     paddingBottom: 32,
     justifyContent: 'space-between',
   },

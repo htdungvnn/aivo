@@ -21,6 +21,7 @@ export type FaqItem = {
 export type Messages = {
   languageLabel: string;
   auth: {
+    subtitle: string;
     welcomeBack: string;
     welcomeMobile: string;
     signInSubtitle: string;
@@ -62,6 +63,17 @@ export type Messages = {
     policyNotice: string;
   };
   nav: {
+    dashboard: string;
+    fitness: string;
+    wellness: string;
+    goals: string;
+    reports: string;
+    settings: string;
+    home: string;
+    dailyPlan: string;
+    mealPlan: string;
+    notifications: string;
+    dateRange: string;
     features: string;
     howItWorks: string;
     aiCoach: string;
@@ -334,6 +346,7 @@ export const messages: Record<Locale, Messages> = {
   vi: {
     ...legacyVi,
     auth: {
+      subtitle: 'Tổng quan sức khỏe của bạn',
       welcomeBack: 'Chào mừng trở lại',
       welcomeMobile: 'Chào mừng đến với AIVO',
       signInSubtitle: 'Đăng nhập vào tài khoản AIVO Health Intelligence của bạn.',
@@ -377,6 +390,17 @@ export const messages: Record<Locale, Messages> = {
         'Đây là tài liệu dự thảo nội bộ, chưa công bố chính thức và còn chứa thông tin cần điền trước khi phát hành.',
     },
     nav: {
+      dashboard: 'Bảng theo dõi',
+      fitness: 'Tập luyện',
+      wellness: 'Sức khỏe',
+      goals: 'Mục tiêu',
+      reports: 'Báo cáo',
+      settings: 'Cài đặt',
+      home: 'Trang chủ',
+      dailyPlan: 'Kế hoạch ngày',
+      mealPlan: 'Thực đơn',
+      notifications: 'Thông báo',
+      dateRange: 'Khoảng thời gian',
       features: 'Tính năng',
       howItWorks: 'Cách hoạt động',
       aiCoach: 'AI Coach',
@@ -656,6 +680,7 @@ export const messages: Record<Locale, Messages> = {
   en: {
     ...legacyEn,
     auth: {
+      subtitle: 'Your Health Overview',
       welcomeBack: 'Welcome back',
       welcomeMobile: 'Welcome to AIVO',
       signInSubtitle: 'Sign in to your AIVO Health Intelligence account.',
@@ -699,6 +724,17 @@ export const messages: Record<Locale, Messages> = {
         'This is an internal draft document, not for publication, with placeholders that must be completed before release.',
     },
     nav: {
+      dashboard: 'Dashboard',
+      fitness: 'Fitness',
+      wellness: 'Wellness',
+      goals: 'Goals',
+      reports: 'Reports',
+      settings: 'Settings',
+      home: 'Home',
+      dailyPlan: 'Daily Plan',
+      mealPlan: 'Meal Plan',
+      notifications: 'Notifications',
+      dateRange: 'Date Range',
       features: 'Features',
       howItWorks: 'How It Works',
       aiCoach: 'AI Coach',
