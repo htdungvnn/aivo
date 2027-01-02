@@ -70,7 +70,15 @@ export function LoginScreen({ onAuthenticated }: { onAuthenticated: (result: Ext
     const failure = await sendEmailOtp(normalized);
     setBusy(false);
     if (failure) {
-      setError(failure === 'RATE_LIMITED' ? t.auth.rateLimited : t.auth.invalidEmail);
+      setError(
+        failure === 'RATE_LIMITED'
+          ? t.auth.rateLimited
+          : failure === 'INTERNAL_ERROR' || failure === 'EMAIL_DELIVERY_FAILED'
+            ? t.auth.emailDeliveryFailed
+            : failure === 'VALIDATION_ERROR'
+              ? t.auth.invalidEmail
+              : t.auth.emailDeliveryFailed,
+      );
       return;
     }
     setEmail(normalized);
@@ -91,7 +99,11 @@ export function LoginScreen({ onAuthenticated }: { onAuthenticated: (result: Ext
       onAuthenticated(result);
       return;
     }
-    setError(result.status === 'error' && result.code === 'RATE_LIMITED' ? t.auth.rateLimited : t.auth.invalidOtp);
+    setError(
+      result.status === 'error' && result.code === 'RATE_LIMITED'
+        ? t.auth.rateLimited
+        : t.auth.invalidOtp,
+    );
   };
 
   const handleSocial = async (provider: 'google' | 'facebook') => {

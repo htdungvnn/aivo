@@ -5,7 +5,6 @@ import * as WebBrowser from 'expo-web-browser';
 
 import {
   AUTH_ERROR_MESSAGES,
-  authErrorResponse,
   meResponseSchema,
   type AuthErrorCode,
   type PublicUser,
@@ -149,19 +148,21 @@ export async function signOut(): Promise<void> {
 }
 
 export function getOAuthRedirectUrl(): string {
-  return Linking.createURL('/auth/callback');
+  // Use the app's registered custom scheme. Linking.createURL() returns exp://
+  // in Expo Go / development builds, which is not an allowed OAuth callback origin.
+  return 'aivo://auth/callback';
 }
 
-const MOBILE_CALLBACK_SCHEME = `${getOAuthRedirectUrl().split('://')[0]}://`;
-export const MOBILE_CALLBACK_URL = `${MOBILE_CALLBACK_SCHEME}auth/callback`;
+const MOBILE_CALLBACK_SCHEME = 'aivo://';
+export const MOBILE_CALLBACK_URL = getOAuthRedirectUrl();
 
-export function parseSocialCallback(parsed: Linking.ParsedURL): AuthResult {
+export function parseSocialCallback(parsed: Linking.ParsedURL): { status: 'error'; code: 'INVALID_CREDENTIALS' } | { status: 'signed-in' } {
   const errorCode =
     parsed.queryParams?.error ??
     parsed.queryParams?.error_code ??
     parsed.queryParams?.code;
   if (errorCode) return { status: 'error', code: 'INVALID_CREDENTIALS' };
-  return { status: 'signed-out' };
+  return { status: 'signed-in' };
 }
 
 export async function signInWithSocial(provider: 'google' | 'facebook'): Promise<AuthResult> {
@@ -193,15 +194,18 @@ export async function signInWithSocial(provider: 'google' | 'facebook'): Promise
     }
     const callback = parseSocialCallback(Linking.parse(result.url));
     if (callback.status !== 'signed-in') return callback;
-    const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+    // RN fetch does not expose Set-Cookie. After the OAuth callback sets a
+    // session cookie on the API origin, call get-session (with credentials)
+    // so Better Auth's bearer plugin exposes the token via set-auth-token.
+    const response = await fetch(`${API_BASE_URL}/api/auth/get-session`, {
+      method: 'GET',
       credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Origin: 'aivo://' },
     });
-    const cookieHeader = (response.headers.get('set-cookie') ?? '');
-    const sessionMatch = /(?:^|,\s*)better-auth\.session_token=([^;,]+)/.exec(cookieHeader);
-    const token = sessionMatch?.[1];
+    const token = response.headers.get('set-auth-token') ?? ((await response.json()) as { token?: string }).token;
     if (!token) return { status: 'error', code: 'INVALID_CREDENTIALS' };
-    await storeSessionToken(decodeURIComponent(token));
-    return fetchCurrentUser(decodeURIComponent(token));
+    await storeSessionToken(token);
+    return fetchCurrentUser(token);
   } catch {
     return { status: 'error', code: 'INTERNAL_ERROR' };
   }

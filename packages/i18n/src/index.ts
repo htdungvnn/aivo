@@ -52,6 +52,7 @@ export type Messages = {
     providerUnavailable: string;
     rateLimited: string;
     networkUnavailable: string;
+    emailDeliveryFailed: string;
     retry: string;
     policyDraft: string;
     policyConsentTitle: string;
@@ -377,6 +378,7 @@ export const messages: Record<Locale, Messages> = {
       providerUnavailable: 'Phương thức đăng nhập này chưa khả dụng.',
       rateLimited: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
       networkUnavailable: 'Không thể kết nối mạng. Vui lòng thử lại.',
+      emailDeliveryFailed: 'Không thể gửi mã OTP. Vui lòng thử lại sau.',
       retry: 'Thử lại',
       policyDraft: 'BẢN DỰ THẢO — CHƯA CÔNG BỐ',
       policyConsentTitle: 'Điều khoản & Quyền riêng tư',
@@ -711,6 +713,7 @@ export const messages: Record<Locale, Messages> = {
       providerUnavailable: 'This sign-in provider is not available.',
       rateLimited: 'Too many requests. Please try again later.',
       networkUnavailable: 'Network unavailable. Please try again.',
+      emailDeliveryFailed: 'Unable to send the verification code. Please try again.',
       retry: 'Retry',
       policyDraft: 'DRAFT — NOT FOR PUBLICATION',
       policyConsentTitle: 'Terms & Privacy',
