@@ -4,8 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "node --experimental-strip-types scripts/predev.ts",
+    "predev": "node --experimental-strip-types scripts/predev.ts && node --experimental-strip-types scripts/sync-policy.ts",
     "dev": "vite",
+    "prebuild": "node --experimental-strip-types scripts/sync-policy.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "deploy": "npm run build && wrangler deploy"
