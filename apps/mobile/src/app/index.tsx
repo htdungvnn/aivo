@@ -3,7 +3,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { LanguageToggle } from '@/components/language-toggle';
 import { LocaleProvider } from '@/components/locale-provider';
 import { PolicyConsentModal, usePolicyConsent } from '@/components/policy-consent';
 import { SignedInEmptyPage } from '@/components/SignedInEmptyPage';
@@ -37,7 +36,6 @@ function LoginContent() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <LanguageToggle />
       {signedIn ? (
         <SignedInEmptyPage onExit={() => setSignedIn(false)} />
       ) : (

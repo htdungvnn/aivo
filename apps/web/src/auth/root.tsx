@@ -4,7 +4,8 @@ import { POLICY_ROUTES } from '@aivo/i18n/policy';
 
 import { PolicyPage } from '../pages/PolicyPage.tsx';
 import { LoginScreen } from './LoginScreen.tsx';
-import { SignedInEmptyPage, signOutOnWeb } from './SignedInEmptyPage.tsx';
+import { SignedInEmptyPage } from './SignedInEmptyPage.tsx';
+import { signOutOnWeb } from './sign-out.ts';
 import { useAuthSession } from './use-auth-session.ts';
 
 function isPolicyRoute(pathname: string): boolean {
