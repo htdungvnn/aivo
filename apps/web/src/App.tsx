@@ -1,5 +1,5 @@
-import { LoginScreen } from './auth/LoginScreen.tsx'
 import type { AuthState } from './auth/use-auth-session.ts'
+import { termsPath, policyPath } from '@aivo/i18n/policy'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { localeLabels, useLocale } from '@aivo/i18n/react'
@@ -77,7 +77,7 @@ function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   )
 }
 
-function App({ auth }: { auth: AuthState & { signOut: () => Promise<void>; refresh: () => Promise<void> } }) {
+function App({ auth, onNavigate }: { auth: AuthState & { signOut: () => Promise<void>; refresh: () => Promise<void> }; onNavigate: (path: string) => void }) {
   const { locale, t } = useLocale()
   const [menuOpen, setMenuOpen] = useState(false)
   const [openFaq, setOpenFaq] = useState<number>(0)
@@ -95,7 +95,7 @@ function App({ auth }: { auth: AuthState & { signOut: () => Promise<void>; refre
   }
 
   if (auth.status === 'signed-out' || auth.status === 'error') {
-    return <LoginScreen onSuccess={() => auth.refresh()} />
+    return null
   }
 
   const navLinks = [
@@ -769,8 +769,8 @@ function App({ auth }: { auth: AuthState & { signOut: () => Promise<void>; refre
             <div className="space-y-3">
               <h4 className="text-[14px] font-semibold text-white">{t.footer.legal}</h4>
               <ul className="space-y-2 text-[14px] text-[#9ca3af]">
-                <li><a className="hover:text-[#ff6b00] transition-colors" href="#">{t.footer.privacyPolicy}</a></li>
-                <li><a className="hover:text-[#ff6b00] transition-colors" href="#">{t.footer.terms}</a></li>
+                <li><a className="hover:text-[#ff6b00] transition-colors" href={policyPath(locale)} onClick={(e) => { e.preventDefault(); onNavigate(policyPath(locale)); }}>{t.footer.privacyPolicy}</a></li>
+                <li><a className="hover:text-[#ff6b00] transition-colors" href={termsPath(locale)} onClick={(e) => { e.preventDefault(); onNavigate(termsPath(locale)); }}>{t.footer.terms}</a></li>
               </ul>
             </div>
           </div>
