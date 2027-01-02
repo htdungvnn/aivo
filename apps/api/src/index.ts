@@ -13,7 +13,7 @@ import {
 } from '@aivo/contracts';
 
 import { availableAuthProviders, createAuth, defaultTrustedOrigins, type AuthEnv, type AuthRuntime } from './auth/auth.ts';
-import { requestLogger } from './logger.ts';
+import { requestLogger, type LoggerOptions } from './logger.ts';
 
 export type AppBindings = {
   Bindings: AuthEnv;
@@ -79,10 +79,13 @@ export function createApp(options?: {
   env?: AuthEnv;
   waitUntil?: (promise: Promise<unknown>) => void;
   clientIp?: string;
+  logger?: LoggerOptions;
 }) {
   const app = new Hono<AppEnv>();
 
-  app.use('*', requestLogger(options?.env?.DEV === 'true' || options?.env?.DEV === '1'));
+  const logger = requestLogger(options?.logger);
+  app.use('*', logger);
+  app.onError(logger.onError);
 
   app.use('/api/*', async (c, next) => {
     const env = options?.env ?? c.env;
@@ -305,10 +308,13 @@ export const app = createApp();
 
 export default {
   fetch(request: Request, env: AuthEnv, ctx?: { waitUntil?: (promise: Promise<unknown>) => void }) {
+    const dev = env.DEV === 'true' || env.DEV === '1'
+      || new URL(request.url).hostname === 'localhost';
     return createApp({
       env,
       waitUntil: ctx?.waitUntil?.bind(ctx),
       clientIp: request.headers.get('cf-connecting-ip') ?? undefined,
+      logger: { dev },
     }).fetch(request);
   },
 };
