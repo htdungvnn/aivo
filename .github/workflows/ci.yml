@@ -44,11 +44,27 @@ jobs:
       - name: Build
         run: pnpm build
 
+  check-mobile-token:
+    name: Check EXPO_TOKEN availability
+    runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.token.outputs.available }}
+    steps:
+      - id: token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build-mobile:
     name: Build mobile (${{ matrix.platform }}) via EAS
     runs-on: ubuntu-latest
-    needs: verify
-    if: ${{ secrets.EXPO_TOKEN != '' }}
+    needs: [verify, check-mobile-token]
+    if: needs.check-mobile-token.outputs.available == 'true'
     strategy:
       fail-fast: false
       matrix:
