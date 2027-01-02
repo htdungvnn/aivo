@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/brand/aivo-icon.png",
-      "bundleIdentifier": "com.htdung.vnn.aivo"
+      "bundleIdentifier": "com.htdung.vnn.aivo",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,8 @@
         "backgroundImage": "./assets/brand/aivo-icon.png",
         "monochromeImage": "./assets/brand/aivo-icon.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.htdung.vnn.aivo"
     },
     "web": {
       "output": "server",
@@ -39,6 +43,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "7c2ae385-d1ae-45c4-b1b4-f60231320e77"
+      }
+    },
+    "owner": "htdung.vnn"
   }
 }
