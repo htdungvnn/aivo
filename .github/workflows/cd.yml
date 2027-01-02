@@ -25,10 +25,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy-plan:
+  plan-deployment:
     name: Resolve deploy targets
-    needs: detect-changes
-    if: ${{ always() }}
     runs-on: ubuntu-latest
     outputs:
       api: ${{ steps.plan.outputs.api }}
@@ -43,35 +41,15 @@ jobs:
           echo "api-d1=true" >> "$GITHUB_OUTPUT"
           echo "web=true" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve from changed paths
-        id: changed
-        if: ${{ !inputs.force_deploy_all }}
-        shell: bash
-        env:
-          API_CHANGED: ${{ needs.detect-changes.outputs.api }}
-          API_D1_CHANGED: ${{ needs.detect-changes.outputs.api-d1 }}
-          WEB_CHANGED: ${{ needs.detect-changes.outputs.web }}
-        run: |
-          echo "api=${API_CHANGED:-false}" >> "$GITHUB_OUTPUT"
-          echo "api-d1=${API_D1_CHANGED:-false}" >> "$GITHUB_OUTPUT"
-          echo "web=${WEB_CHANGED:-false}" >> "$GITHUB_OUTPUT"
-
-  detect-changes:
-    name: Detect changed projects
-    if: ${{ !inputs.force_deploy_all }}
-    runs-on: ubuntu-latest
-    outputs:
-      api: ${{ steps.filter.outputs.api }}
-      api-d1: ${{ steps.filter.outputs.api-d1 }}
-      web: ${{ steps.filter.outputs.web }}
-    steps:
       - name: Checkout
+        if: ${{ !inputs.force_deploy_all }}
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Find last successful CD commit
         id: base
+        if: ${{ !inputs.force_deploy_all }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -84,6 +62,7 @@ jobs:
           echo "sha=$BASE" >> "$GITHUB_OUTPUT"
 
       - name: Detect changed paths since last successful CD run
+        if: ${{ !inputs.force_deploy_all }}
         uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
         id: filter
         with:
@@ -105,10 +84,23 @@ jobs:
               - 'pnpm-workspace.yaml'
               - '.github/workflows/cd.yml'
 
+      - name: Resolve from changed paths
+        id: changed
+        if: ${{ !inputs.force_deploy_all }}
+        shell: bash
+        env:
+          API_CHANGED: ${{ steps.filter.outputs.api }}
+          API_D1_CHANGED: ${{ steps.filter.outputs.api-d1 }}
+          WEB_CHANGED: ${{ steps.filter.outputs.web }}
+        run: |
+          echo "api=${API_CHANGED:-false}" >> "$GITHUB_OUTPUT"
+          echo "api-d1=${API_D1_CHANGED:-false}" >> "$GITHUB_OUTPUT"
+          echo "web=${WEB_CHANGED:-false}" >> "$GITHUB_OUTPUT"
+
   migrate-d1:
     name: Apply D1 migrations
-    needs: [deploy-plan, detect-changes]
-    if: ${{ needs.deploy-plan.outputs.api-d1 == 'true' && inputs.apply_migrations }}
+    needs: plan-deployment
+    if: ${{ inputs.force_deploy_all || (inputs.apply_migrations && needs.plan-deployment.outputs.api-d1 == 'true') }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -136,8 +128,8 @@ jobs:
 
   deploy-api:
     name: Deploy API to Cloudflare Workers
-    needs: [deploy-plan, detect-changes]
-    if: ${{ needs.deploy-plan.outputs.api == 'true' && inputs.deploy_api }}
+    needs: plan-deployment
+    if: ${{ inputs.force_deploy_all || (inputs.deploy_api && needs.plan-deployment.outputs.api == 'true') }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -171,8 +163,8 @@ jobs:
 
   deploy-web:
     name: Deploy Web to Cloudflare Workers
-    needs: [deploy-plan, detect-changes]
-    if: ${{ needs.deploy-plan.outputs.web == 'true' && inputs.deploy_web }}
+    needs: plan-deployment
+    if: ${{ inputs.force_deploy_all || (inputs.deploy_web && needs.plan-deployment.outputs.web == 'true') }}
     runs-on: ubuntu-latest
     environment: production
     steps:
