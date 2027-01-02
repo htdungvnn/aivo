@@ -11,4 +11,8 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), tailwindcss(), cloudflare()],
+  server: {
+    port: 5188,
+    strictPort: true,
+  },
 })

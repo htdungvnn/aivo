@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname);
-const url = new URL(process.env.VITE_DEV_URL ?? 'http://localhost:5173/');
+const url = new URL(process.env.VITE_DEV_URL ?? 'http://localhost:5188/');
 const port = url.port || (url.protocol === 'https:' ? '443' : '80');
 const host = url.hostname;
 
