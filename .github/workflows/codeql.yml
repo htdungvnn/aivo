@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '27 3 * * 1'
+    - cron: "27 3 * * 1"
 
 concurrency:
   group: codeql-${{ github.workflow }}-${{ github.ref }}
@@ -29,7 +29,7 @@ jobs:
         language: [javascript-typescript, actions]
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@<40-char-sha>
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
@@ -43,4 +43,4 @@ jobs:
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
         with:
-          category: '/language:${{ matrix.language }}'
+          category: "/language:${{ matrix.language }}"

@@ -33,7 +33,7 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: bindings.secret(),
       FACEBOOK_CLIENT_ID: bindings.secret(),
       FACEBOOK_CLIENT_SECRET: bindings.secret(),
-      DEV: bindings.text('true'),
+      DEV: bindings.text('false'),
     },
   },
 })
