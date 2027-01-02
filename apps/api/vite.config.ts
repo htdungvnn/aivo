@@ -6,6 +6,8 @@ export default defineConfig({
   server: {
     port: 8787,
     strictPort: true,
+    // Worker CORS middleware handles preflight; Vite's own CORS lacks credentials.
+    cors: false,
   },
   build: {
     minify: true
